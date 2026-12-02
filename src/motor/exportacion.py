@@ -87,6 +87,40 @@ def documentos() -> dict[str, list[dict]]:
     return docs
 
 
+COLUMNAS_DESCARGA = ["expediente", "titulo", "organo", "importe_sin_iva", "plataforma", "estado", "enlace"]
+
+
+def _plataforma(fila: dict[str, str]) -> str:
+    return plataforma(urlparse(fila["enlace"]).hostname or "")
+
+
+def cobertura(vigentes: list[dict[str, str]]) -> dict:
+    """Reparto por plataforma de las licitaciones vigentes del día."""
+    por_plataforma = Counter(_plataforma(f) for f in vigentes)
+    return {
+        "total": len(vigentes),
+        "por_plataforma": dict(por_plataforma.most_common()),
+        "autonomicas": len([p for p in por_plataforma if p != "PLACSP"]),
+        "nota": "Las comunidades que no aparecen publican directamente en la PLACSP. No se incluyen "
+                "los contratos menores, que no se publican en los datos abiertos de las plataformas autonómicas.",
+    }
+
+
+def guardar_descarga(vigentes: list[dict[str, str]]) -> Path:
+    """CSV descargable desde el panel con las licitaciones vigentes del día.
+    UTF-8 con BOM para que Excel lo abra con las tildes bien."""
+    destino = config.CSV_DESCARGA_DIA
+    temporal = destino.with_name(destino.name + ".part")
+    filas = sorted(vigentes, key=lambda f: (_plataforma(f), f["expediente"]))
+    with temporal.open("w", encoding="utf-8-sig", newline="") as fh:
+        escritor = csv.DictWriter(fh, fieldnames=COLUMNAS_DESCARGA)
+        escritor.writeheader()
+        for f in filas:
+            escritor.writerow({**{k: f[k] for k in COLUMNAS_DESCARGA if k in f}, "plataforma": _plataforma(f)})
+    temporal.replace(destino)
+    return destino
+
+
 def excluidas_plazo(filas: list[dict[str, str]], revisiones: dict) -> dict:
     """Bloque de Calidad: licitaciones excluidas por plazo vencido antes del día
     objetivo. Las que ya estaban clasificadas como sí/dudosa (p. ej. 1952 y
@@ -165,6 +199,7 @@ def main() -> int:
             "cpv": f["cpv"], "cierre_feed": f["cierre"], "enlace": f["enlace"],
             "etiqueta": f["etiqueta_final"],
             "origen_etiqueta": f.get("origen_etiqueta_final"),
+            "etiqueta_ia": f["etiqueta_ia"],  # lo que propuso la IA (puede no coincidir con la final)
             "motivo": f["motivo_ia"],
             "pliego": pliego,
             "origen_datos": origen_datos,
@@ -190,8 +225,9 @@ def main() -> int:
         "fecha": config.FECHA_OBJETIVO.isoformat(),
         "fecha_datos": fecha_datos(),
         "embudo": {
-            "web_publicadas": config.BUSCADOR_PUBLICADAS,
-            "web_consulta": config.BUSCADOR_CONSULTA,
+            # Última consulta manual al buscador oficial ("Publicada").
+            "web_publicadas": config.BUSCADOR_CONSULTAS[-1][1],
+            "web_consulta": config.BUSCADOR_CONSULTAS[-1][0],
             "publicadas": len(publicadas),
             "placsp": sum(f["fuente"] == "PLACSP" for f in publicadas),
             "agregadas": sum(f["fuente"] == "Agregadas" for f in publicadas),
@@ -214,12 +250,23 @@ def main() -> int:
             "escapadas_reglas": None,  # requiere una revisión de las no candidatas que no existe en este sistema
             "verificacion_avisos": sum(bool((verif.get(l["expediente"]) or {}).get("avisos")) for l in licitaciones),
             "sin_plazo_feed": sum(bool(f.get("nota_plazo")) for f in vigentes),
+            # Consultas manuales al buscador oficial: fecha de publicación =
+            # día objetivo y estado "Publicada" (el total baja con los días).
+            "consultas_buscador": [
+                {"fecha_hora": fh, "total": n, "filtro": "Publicada"} for fh, n in config.BUSCADOR_CONSULTAS
+            ] + [
+                {"fecha_hora": fh, "total": n, "filtro": "Publicada · importe hasta 70.000,00 €"}
+                for fh, n in config.BUSCADOR_CONSULTAS_HASTA_70K
+            ],
             "excluidas_plazo": excluidas_plazo(excluidas, revisiones),
         },
+        "cobertura": cobertura(vigentes),
+        "descarga_csv": {"fichero": config.CSV_DESCARGA_DIA.name, "filas": len(vigentes)},
         "coste_ia": coste_ia(),
         "licitaciones": licitaciones,
     }
 
+    guardar_descarga(vigentes)
     destino = config.JSON_RESULTADOS
     temporal = destino.with_name(destino.name + ".part")
     temporal.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")

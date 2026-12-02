@@ -2,3 +2,4 @@ node_modules/
 dist/
 .astro/
 public/evidencias/
+public/licitaciones_dia.csv

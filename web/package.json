@@ -3,9 +3,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "evidencias": "node scripts/copiar-evidencias.mjs",
-    "dev": "npm run evidencias && astro dev",
-    "build": "npm run evidencias && astro build",
+    "publicos": "node scripts/copiar-publicos.mjs",
+    "dev": "npm run publicos && astro dev",
+    "build": "npm run publicos && astro build",
     "preview": "astro preview"
   },
   "dependencies": {

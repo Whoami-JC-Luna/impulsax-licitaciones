@@ -52,12 +52,29 @@ const loteTexto = (x: any) =>
     .join(" · ");
 
 const ETIQUETA = { si: ["Sí", "si"], dudosa: ["Dudosa", "dudosa"] };
-const ORIGEN_DATOS = { revisado: ["Revisado a mano", "ok"], "extracción IA": ["Extracción IA + checks", "info"] };
+const ORIGEN_DATOS = { revisado: ["Revisado a mano", "ok"], "extracción IA": ["Verificación automática", "info"] };
+const NOMBRE_ENCAJE: Record<string, string> = { si: "Sí", dudosa: "Dudosa", no: "No" };
 
 const licitaciones = [...datos.licitaciones].sort((a, b) => cierre(a).localeCompare(cierre(b)));
 const plataformas = [...new Set(licitaciones.map((l) => l.plataforma))].sort();
 const totalSin = licitaciones.reduce((s, l) => s + (importe(l, "importe_sin_iva") || 0), 0);
 const fd = datos.fecha_datos ?? {};
+const emb = datos.embudo ?? {};
+const cob = datos.cobertura ?? null;
+const consultas = datos.calidad?.consultas_buscador ?? [];
+const descarga = datos.descarga_csv ?? null;
+const maxPlat = cob ? Math.max(...Object.values(cob.por_plataforma).map(Number)) : 0;
+const n = (v: number) => new Intl.NumberFormat("es-ES").format(v);
+const fechaCorta = (iso: string) => {
+  const d = new Date(iso);
+  return d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }) + " " +
+    d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+};
+const fechaObjetivoCorta = new Date(datos.fecha).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+const datosA = [
+  fd.placsp && `${fechaCorta(fd.placsp)} (PLACSP)`,
+  fd.agregadas && `${fechaCorta(fd.agregadas)} (plataformas autonómicas)`,
+].filter(Boolean).join(" y ");
 ---
 <!doctype html>
 <html lang="es">
@@ -67,26 +84,30 @@ const fd = datos.fecha_datos ?? {};
     <title>Licitaciones de software · {fechaLarga(datos.fecha)}</title>
   </head>
   <body>
-    <div class="app">
-      <aside class="lateral" id="lateral">
+    <header class="barra">
+      <div class="barra-in">
         <div class="marca">
           <span class="marca-sobre">Licitaciones públicas · España</span>
           <strong>Web, software e IA &lt; 70.000 €</strong>
         </div>
-        <button class="boton-menu" id="boton-menu" aria-expanded="false" aria-controls="menu">☰ Menú y filtros</button>
-        <div class="menu" id="menu">
-          <nav class="nav" aria-label="Secciones">
-            <button class="nav-item activo" data-pestana="resultado">Resultado</button>
-            <button class="nav-item" data-pestana="como">Cómo funciona</button>
-            <button class="nav-item" data-pestana="calidad">Calidad</button>
-            <button class="nav-item" data-pestana="cataluna">Scraping Cataluña</button>
-          </nav>
+        <nav class="pestanas" aria-label="Secciones">
+          <button class="nav-item activo" data-pestana="resultado">Resultado</button>
+          <button class="nav-item" data-pestana="como">Cómo funciona</button>
+          <button class="nav-item" data-pestana="calidad">Calidad</button>
+          <button class="nav-item" data-pestana="cataluna">Scraping Cataluña</button>
+        </nav>
+      </div>
+    </header>
 
-          <section class="filtros" aria-label="Filtros de la tabla" id="filtros">
+    <div class="app" id="app">
+      <aside class="lateral" id="lateral" aria-label="Filtros de la tabla">
+        <button class="boton-menu" id="boton-menu" aria-expanded="false" aria-controls="menu">Filtros</button>
+        <div class="menu" id="menu">
+          <section class="filtros" id="filtros">
             <h4>Filtros</h4>
             <label class="check"><input type="checkbox" id="f-abiertas" /> Abiertas ahora</label>
 
-            <span class="etq-campo">Etiqueta</span>
+            <span class="etq-campo">Encaje</span>
             <label class="check"><input type="checkbox" class="f-etiqueta" value="si" checked /> Sí</label>
             <label class="check"><input type="checkbox" class="f-etiqueta" value="dudosa" checked /> Dudosa</label>
 
@@ -107,12 +128,7 @@ const fd = datos.fecha_datos ?? {};
         <section class="pestana" id="pestana-resultado">
           <header class="cab">
             <h1>Licitaciones publicadas el {fechaLarga(datos.fecha)}</h1>
-            <p class="muted">
-              Desarrollo web, software e IA con presupuesto inferior a 70.000 € sin IVA ·
-              Datos de los feeds de la PLACSP
-              {fd.placsp && <> (perfiles hasta {fechaHora(fd.placsp.slice(0, 16))}</>}
-              {fd.agregadas && <>; plataformas autonómicas hasta {fechaHora(fd.agregadas.slice(0, 16))})</>}
-            </p>
+            <p class="muted">Desarrollo web, software e IA con presupuesto inferior a 70.000 € sin IVA</p>
           </header>
 
           <section class="kpis" aria-label="Resumen">
@@ -122,12 +138,54 @@ const fd = datos.fecha_datos ?? {};
             <div class="kpi"><span class="kpi-t">Próximo cierre</span><span class="kpi-n kpi-fecha" id="k-proximo">—</span></div>
           </section>
 
+          <p class="franja-criterio"><span>
+            Criterio: licitaciones con anuncio de licitación o de pliegos publicado el {fechaObjetivoCorta}, en
+            cualquier estado salvo anulada, y con el plazo de presentación abierto ese día. El buscador oficial con
+            el filtro "Publicada" muestra el estado actual, por eso su total baja con los días; este resultado no
+            cambia.{datosA && <> Datos a {datosA}.</>}
+            <a href="#calidad" class="enlace-calidad" data-ir-pestana="calidad">Ver validación →</a>
+          </span></p>
+
+          {cob && (
+            <p class="cobertura-linea">
+              <span class="etq-campo">Cobertura</span>
+              <span class="cobertura-datos">
+                <b>{n(cob.total)}</b> licitaciones vigentes del día:{" "}
+                {Object.entries(cob.por_plataforma).map(([p, v], i) => <>{i > 0 && " · "}{p} {v}</>)}
+              </span>
+              <a href="#calidad" class="enlace-calidad" data-ir-pestana="calidad">Ver cobertura →</a>
+              {descarga && <a class="enlace-descarga" href={descarga.fichero} download>Descargar las {n(descarga.filas)} licitaciones del día (CSV)</a>}
+            </p>
+          )}
+
+          <section class="leyenda-tabla" aria-label="Leyenda">
+            <div>
+              <h4>Encaje</h4>
+              <p class="leyenda-intro">Las dos entran en el resultado: el reto pide las relacionadas con software, web o IA. El encaje indica si es trabajo directo para una agencia de desarrollo.</p>
+              <dl>
+                <dt><span class="chip si">Sí</span></dt>
+                <dd>El objeto es desarrollar, implantar, mantener, dar soporte o evolucionar software, webs, aplicaciones o plataformas (incluido SaaS y asistencia técnica informática centrada en software), o IA.</dd>
+                <dt><span class="chip dudosa">Dudosa</span></dt>
+                <dd>Relacionada con software, pero no es trabajo de una agencia de desarrollo: compra o renovación de licencias o suscripciones de productos de terceros sin desarrollo ni implantación, o servicios digitales adyacentes.</dd>
+              </dl>
+            </div>
+            <div>
+              <h4>Estado de revisión</h4>
+              <dl>
+                <dt><span class="chip ok">Revisado a mano</span></dt>
+                <dd>Cada dato extraído se ha comprobado a mano contra el texto del pliego.</dd>
+                <dt><span class="chip info">Verificación automática</span></dt>
+                <dd>La IA extrae los datos de los pliegos y se comprueban sin IA contra el anuncio y el texto de los pliegos (importes, baremo que suma 100, lugar de presentación, campos vacíos, prórrogas, duración, cifras que no aparecen en el pliego y fecha de cierre frente al anuncio), con correcciones puntuales a mano marcadas en la ficha.</dd>
+              </dl>
+            </div>
+          </section>
+
           <div class="tabla-scroll">
             <table class="listado" id="listado">
               <thead>
                 <tr>
                   <th>Cierre</th><th>Título</th><th>Órgano</th><th class="num">Sin IVA</th>
-                  <th>Plataforma</th><th>Etiqueta</th><th>Baremo</th>
+                  <th>Plataforma</th><th>Encaje</th><th>Baremo</th>
                 </tr>
               </thead>
               <tbody>
@@ -187,6 +245,17 @@ const fd = datos.fecha_datos ?? {};
                                 <a class="boton primario" href={l.enlace} target="_blank" rel="noopener">Ir al anuncio ↗</a>
                               </div>
                             </header>
+
+                            <div class="encaje">
+                              <span class="etq-campo">Encaje</span>
+                              <p>
+                                <span class={"chip " + etqCls}>{etqTxt}</span>{" "}
+                                {l.origen_etiqueta === "manual" ? "Decidido en la revisión manual." : "Propuesto por la IA (sin revisión manual)."}
+                                {l.origen_etiqueta === "manual" && l.etiqueta_ia && l.etiqueta_ia !== l.etiqueta &&
+                                  <> La IA proponía «{NOMBRE_ENCAJE[l.etiqueta_ia] ?? l.etiqueta_ia}».</>}
+                              </p>
+                              {l.motivo && <p class="motivo">Motivo de la IA: {l.motivo}</p>}
+                            </div>
 
                             {avisos.length > 0 && (
                               <div class="avisos">
@@ -318,7 +387,63 @@ const fd = datos.fecha_datos ?? {};
         </section>
 
         <section class="pestana" id="pestana-como" hidden><h1>Cómo funciona</h1><p class="muted">En preparación.</p></section>
-        <section class="pestana" id="pestana-calidad" hidden><h1>Calidad</h1><p class="muted">En preparación.</p></section>
+        <section class="pestana" id="pestana-calidad" hidden>
+          <header class="cab">
+            <h1>Calidad</h1>
+            <p class="muted">Cómo se llega a las {emb.resultado} licitaciones del resultado y con qué se ha contrastado.</p>
+          </header>
+
+          <div class="calidad-grid">
+            <section class="tarjeta">
+              <h2>Embudo</h2>
+              <ol class="embudo-pasos">
+                <li><b>{n(emb.publicadas)}</b><div>publicadas el {fechaObjetivoCorta}<small>Con anuncio de licitación o de pliegos ese día, en cualquier estado salvo anulada.</small></div></li>
+                {emb.vigentes != null && <li><b>{n(emb.vigentes)}</b><div>con el plazo de presentación abierto ese día<small>Se excluyen {n(emb.plazo_vencido)} cuyo plazo terminó antes del {fechaObjetivoCorta}.</small></div></li>}
+                <li><b>{n(emb.candidatas)}</b><div>candidatas<small>CPV de servicios TI (72) o de paquetes de software (48), o palabras clave en el título; y presupuesto sin IVA inferior a 70.000 €.</small></div></li>
+                <li><b>{n(emb.resultado)}</b><div>en el resultado<small>Encaje «sí» ({emb.si}) o «dudosa» ({emb.dudosas}) tras la clasificación.</small></div></li>
+              </ol>
+            </section>
+
+            {consultas.length > 0 && (
+              <section class="tarjeta">
+                <h2>Consultas al buscador oficial</h2>
+                <p class="muted">Buscador de la PLACSP: fecha de publicación {fechaObjetivoCorta} y estado «Publicada».</p>
+                <table class="consultas">
+                  <thead><tr><th>Consulta</th><th>Filtro</th><th class="num">Total</th></tr></thead>
+                  <tbody>
+                    {consultas.map((c) => (
+                      <tr><td>{c.fecha_hora}</td><td>{c.filtro}</td><td class="num">{n(c.total)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p class="nota">
+                  El filtro «Publicada» mira el estado actual de cada licitación: cuando una pasa a evaluación o se
+                  adjudica deja de contar, por eso el total baja con los días. El resultado de este panel no cambia,
+                  porque se fija en lo publicado el {fechaObjetivoCorta}.
+                  {emb.publicadas_criterio_buscador != null && <> Con el mismo criterio que el buscador (estado «Publicada» y cualquier anuncio ese día), los datos del feed dan {n(emb.publicadas_criterio_buscador)}.</>}
+                </p>
+              </section>
+            )}
+          </div>
+
+          {cob && (
+            <section class="tarjeta">
+              <h2>Cobertura</h2>
+              <p class="muted">Las {n(cob.total)} licitaciones vigentes del {fechaObjetivoCorta}, por plataforma: la PLACSP y las {cob.autonomicas} plataformas autonómicas de su feed de agregadas.</p>
+              <ul class="cobertura-barras">
+                {Object.entries(cob.por_plataforma).map(([p, v]) => (
+                  <li>
+                    <span class="cob-nombre">{p}</span>
+                    <span class="cob-barra"><span style={`width:${(Number(v) / maxPlat) * 100}%`}></span></span>
+                    <span class="cob-n">{n(Number(v))}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="nota">{cob.nota}</p>
+              {descarga && <p><a class="enlace-descarga" href={descarga.fichero} download>Descargar las {n(descarga.filas)} licitaciones del día (CSV)</a></p>}
+            </section>
+          )}
+        </section>
         <section class="pestana" id="pestana-cataluna" hidden><h1>Scraping Cataluña</h1><p class="muted">En preparación.</p></section>
       </main>
     </div>
@@ -409,12 +534,20 @@ const fd = datos.fecha_datos ?? {};
         });
 
         // Pestañas de la barra lateral
-        const filtros = document.getElementById("filtros");
-        document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => {
-          document.querySelectorAll(".nav-item").forEach((x) => x.classList.toggle("activo", x === b));
-          document.querySelectorAll(".pestana").forEach((p) => (p.hidden = p.id !== "pestana-" + b.dataset.pestana));
-          filtros.hidden = b.dataset.pestana !== "resultado";
+        const irPestana = (nombre) => {
+          document.querySelectorAll(".nav-item").forEach((x) => x.classList.toggle("activo", x.dataset.pestana === nombre));
+          document.querySelectorAll(".pestana").forEach((p) => (p.hidden = p.id !== "pestana-" + nombre));
+          const conFiltros = nombre === "resultado";
+          document.getElementById("lateral").hidden = !conFiltros;
+          document.getElementById("app").classList.toggle("sin-lateral", !conFiltros);
           cerrarMenu();
+          window.scrollTo(0, 0);
+        };
+        document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => irPestana(b.dataset.pestana)));
+        document.querySelectorAll("[data-ir-pestana]").forEach((a) => a.addEventListener("click", (e) => {
+          e.preventDefault();
+          irPestana(a.dataset.irPestana);
+          history.replaceState(null, "", "#" + a.dataset.irPestana);
         }));
 
         // Menú plegable en móvil
@@ -428,7 +561,9 @@ const fd = datos.fecha_datos ?? {};
 
         aplicar();
         // #expediente en la URL: abre esa fila
-        const objetivo = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        const ancla = decodeURIComponent(location.hash.slice(1));
+        if (document.getElementById("pestana-" + ancla)) irPestana(ancla);
+        const objetivo = ancla && document.getElementById(ancla);
         if (objetivo && objetivo.classList.contains("fila")) abrir(objetivo, true);
       })();
     </script>

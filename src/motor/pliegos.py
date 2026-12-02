@@ -62,6 +62,10 @@ PLATAFORMAS = (
     ("contractaciopublica.cat", "Cataluña"),
     ("euskadi.eus", "Euskadi"),
     ("contratosdegalicia.gal", "Galicia"),
+    ("juntadeandalucia.es", "Andalucía"),
+    ("contratos-publicos.comunidad.madrid", "Madrid"),
+    ("hacienda.navarra.es", "Navarra"),
+    ("larioja.org", "La Rioja"),
 )
 # origen: "feed" (enlace del feed, descargado por el módulo), "ficha" (bajado de la
 # ficha de la plataforma porque el feed no lo enlaza, p. ej. carátulas de Euskadi) o "manual" (puesto
