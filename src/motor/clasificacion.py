@@ -104,7 +104,7 @@ def clasificar_con_ia(filas: list[dict[str, str]]) -> dict[str, dict[str, str]]:
     modelo = config.MODELO_CLASIFICACION
     log.info("clasificando %d candidatas nuevas con %s (%s), una sola llamada",
              len(filas), config.IA_PROVEEDOR, modelo or "modelo por defecto")
-    respuesta = ia.extraer_json(ia.llamar(_prompt(filas), modelo))
+    respuesta = ia.extraer_json(ia.llamar(_prompt(filas), modelo, tarea="clasificacion"))
     resultado: dict[str, dict[str, str]] = {}
     for item in respuesta:
         if not isinstance(item, dict) or "id" not in item:

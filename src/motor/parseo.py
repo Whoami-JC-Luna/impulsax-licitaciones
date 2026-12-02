@@ -7,7 +7,7 @@ fecha objetivo.
 
 Marcas de borrado: ANULADA se excluye; CERRADA se marca pero se queda.
 
-Criterios:
+Criterios (se excluyen además las de plazo vencido antes del día objetivo):
 - (b) el que se guarda: anuncio de licitación (DOC_CN) o publicación de pliegos
   (DOC_CD) con fecha el día objetivo, en cualquier estado salvo anulada. Deja
   fuera el anuncio previo (DOC_PIN) y los anuncios de adjudicación,
@@ -24,7 +24,7 @@ import logging
 import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -62,8 +62,10 @@ COLUMNAS = [
     "fuente", "id", "updated", "publicada_el_dia", "anuncios_dia",
     "primera_publicacion", "republicada", "expediente", "estado", "organo",
     "titulo", "tipo", "importe_sin_iva", "importe_con_iva", "valor_estimado",
-    "cpv", "cierre", "enlace", "borrada", "motivo_borrado",
+    "cpv", "cierre", "nota_plazo", "enlace", "borrada", "motivo_borrado",
 ]
+NOTA_SIN_PLAZO = "sin plazo en el feed"
+MOTIVO_PLAZO_VENCIDO = "plazo vencido antes del día objetivo"
 
 
 @dataclass
@@ -110,6 +112,24 @@ class Licitacion:
     @property
     def anulada(self) -> bool:
         return self.estado == ESTADO_ANULADA or self.motivo_borrado == MOTIVO_ANULADA
+
+    @property
+    def plazo(self) -> datetime | None:
+        """Fin del plazo de presentación del feed (TenderSubmissionDeadlinePeriod),
+        en hora local. None si el feed no lo trae."""
+        if not self.cierre:
+            return None
+        fecha, _, hora = self.cierre.partition(" ")
+        try:
+            dia = date.fromisoformat(fecha[:10])
+            h = time.fromisoformat(hora[:5]) if hora else time(0, 0)
+        except ValueError:
+            return None
+        return datetime.combine(dia, h)
+
+    def plazo_vencido(self, dia: date) -> bool:
+        """El plazo del feed terminó antes del día objetivo a las 00:00."""
+        return self.plazo is not None and self.plazo < datetime.combine(dia, time(0, 0))
 
 
 @dataclass
@@ -308,6 +328,7 @@ def _fila(lic: Licitacion, dia: date) -> dict[str, str]:
         "valor_estimado": s(lic.valor_estimado),
         "cpv": lic.cpv,
         "cierre": lic.cierre,
+        "nota_plazo": "" if lic.plazo else NOTA_SIN_PLAZO,
         "enlace": s(lic.enlace),
         "borrada": s(lic.borrada),
         "motivo_borrado": lic.motivo_borrado,
@@ -315,14 +336,22 @@ def _fila(lic: Licitacion, dia: date) -> dict[str, str]:
 
 
 def guardar_csv(licitaciones: list[Licitacion], fecha: date | None = None,
-                destino: Path = config.CSV_PUBLICADAS_DIA) -> Path:
+                destino: Path = config.CSV_PUBLICADAS_DIA,
+                motivos: dict[str, str] | None = None) -> Path:
+    """Escribe el CSV (atómico). Con motivos (id -> texto) añade la columna
+    motivo_exclusion: es el formato del CSV de excluidas."""
     dia = fecha or config.FECHA_OBJETIVO
     filas = sorted(licitaciones, key=lambda l: (l.fuente, l.expediente or "", l.id))
+    columnas = COLUMNAS + (["motivo_exclusion"] if motivos is not None else [])
     temporal = destino.with_name(destino.name + ".part")
     with temporal.open("w", newline="", encoding="utf-8") as fh:
-        escritor = csv.DictWriter(fh, fieldnames=COLUMNAS)
+        escritor = csv.DictWriter(fh, fieldnames=columnas)
         escritor.writeheader()
-        escritor.writerows(_fila(l, dia) for l in filas)
+        for l in filas:
+            fila = _fila(l, dia)
+            if motivos is not None:
+                fila["motivo_exclusion"] = motivos.get(l.id, "")
+            escritor.writerow(fila)
     temporal.replace(destino)
     log.info("guardadas %d licitaciones en %s", len(filas), destino)
     return destino
@@ -343,8 +372,26 @@ def _resumen(nombre: str, lics: list[Licitacion], dia: date,
         log.info("    por estado: %s", ", ".join(f"{e} {n}" for e, n in estados.most_common()))
 
 
+def separar_por_plazo(lics: list[Licitacion], dia: date) -> tuple[list[Licitacion], dict[str, Licitacion], dict[str, str]]:
+    """(vigentes, excluidas por id, motivo por id).
+
+    Se excluye toda licitación cuyo plazo de presentación del feed terminó
+    antes del día objetivo a las 00:00: no se podía presentar oferta ese día
+    (p. ej. anuncios posteriores al cierre que la agregación etiqueta como
+    DOC_CN). Sin plazo en el feed no se excluye: se marca.
+    """
+    vigentes, excluidas, motivos = [], {}, {}
+    for l in lics:
+        if l.plazo_vencido(dia):
+            excluidas[l.id] = l
+            motivos[l.id] = f"{MOTIVO_PLAZO_VENCIDO} ({l.plazo:%Y-%m-%d %H:%M})"
+        else:
+            vigentes.append(l)
+    return vigentes, excluidas, motivos
+
+
 def seleccionar(corpus: Corpus, fecha: date | None = None) -> list[Licitacion]:
-    """Registra los números de los dos criterios y devuelve el (b)."""
+    """Registra los números de los dos criterios y devuelve el (b), sin plazo vencido."""
     dia = fecha or config.FECHA_OBJETIVO
     anuladas = sum(
         l.anulada for l in corpus.licitaciones.values()
@@ -358,7 +405,13 @@ def seleccionar(corpus: Corpus, fecha: date | None = None) -> list[Licitacion]:
     _resumen("(b) licitaciones del día, DOC_CN/DOC_CD salvo anuladas", b, dia,
              TIPOS_LICITACION, por_estado=True)
     log.info("    anuladas excluidas: %d", anuladas)
-    return b
+
+    vigentes, excluidas, motivos = separar_por_plazo(b, dia)
+    log.info("    plazo vencido antes del %s (excluidas, en %s): %d · sin plazo en el feed (se quedan, marcadas): %d",
+             dia, config.CSV_EXCLUIDAS_PLAZO.name, len(excluidas), sum(l.plazo is None for l in vigentes))
+    _resumen("(b) tras excluir plazo vencido", vigentes, dia, TIPOS_LICITACION, por_estado=True)
+    guardar_csv(list(excluidas.values()), dia, config.CSV_EXCLUIDAS_PLAZO, motivos)
+    return vigentes
 
 
 def main() -> int:

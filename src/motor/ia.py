@@ -10,12 +10,14 @@ config.MODELO_EXTRACCION).
 Cada llamada registra tokens y coste; resumen() da el total de la ejecución.
 """
 
+import csv
 import json
 import logging
 import re
 import subprocess
 import tempfile
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
 from motor import config
@@ -64,11 +66,33 @@ class Consumo:
 
 
 consumo = Consumo()
+_tarea = ""  # la fija llamar() para el registro acumulado
+
+COLUMNAS_CONSUMO = ["fecha", "proveedor", "modelo", "tarea", "llamadas",
+                    "tokens_entrada", "tokens_salida", "coste_usd", "nota"]
+
+
+def _apuntar(modelo: str | None, entrada: int, salida: int, coste: Decimal | None) -> None:
+    """Añade la llamada al registro acumulado (datos/consumo_ia.csv)."""
+    ruta = config.CSV_CONSUMO_IA
+    nuevo = not ruta.exists()
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    with ruta.open("a", encoding="utf-8", newline="") as fh:
+        escritor = csv.DictWriter(fh, fieldnames=COLUMNAS_CONSUMO)
+        if nuevo:
+            escritor.writeheader()
+        escritor.writerow({
+            "fecha": datetime.now(config.ZONA_HORARIA).isoformat(timespec="seconds"),
+            "proveedor": config.IA_PROVEEDOR, "modelo": modelo or "", "tarea": _tarea,
+            "llamadas": 1, "tokens_entrada": entrada, "tokens_salida": salida,
+            "coste_usd": "" if coste is None else str(coste), "nota": "",
+        })
 
 
 def _registrar(modelo: str | None, entrada: int, salida: int, coste: Decimal | None,
                segundos: float | None = None) -> None:
     consumo.sumar(entrada, salida, coste)
+    _apuntar(modelo, entrada, salida, coste)
     log.info(
         "llamada %d a %s%s: %d tokens de entrada, %d de salida, coste %s%s",
         consumo.llamadas, config.IA_PROVEEDOR, f" ({modelo})" if modelo else "",
@@ -158,8 +182,14 @@ def _openai(prompt: str, modelo: str | None) -> str:
     return resp.choices[0].message.content or ""
 
 
-def llamar(prompt: str, modelo: str | None) -> str:
-    """Envía el prompt al proveedor configurado, con el modelo de la tarea."""
+def llamar(prompt: str, modelo: str | None, tarea: str = "") -> str:
+    """Envía el prompt al proveedor configurado, con el modelo de la tarea.
+
+    tarea (p. ej. "clasificacion", "extraccion:1952") queda en el registro
+    acumulado de consumo.
+    """
+    global _tarea
+    _tarea = tarea
     if config.IA_PROVEEDOR == "claude":
         return _claude(prompt, modelo)
     if config.IA_PROVEEDOR == "openai":

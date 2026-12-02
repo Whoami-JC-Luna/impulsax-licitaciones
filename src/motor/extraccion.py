@@ -117,7 +117,8 @@ def extraer(expediente: str, forzar: bool = False) -> str:
         return "cache"
 
     antes = (ia.consumo.tokens_entrada, ia.consumo.tokens_salida, ia.consumo.coste_usd)
-    resultado = ia.extraer_objeto(ia.llamar(PROMPT + "\n\n" + texto, config.MODELO_EXTRACCION))
+    resultado = ia.extraer_objeto(ia.llamar(PROMPT + "\n\n" + texto, config.MODELO_EXTRACCION,
+                                                  tarea=f"extraccion:{expediente}"))
     entrada = ia.consumo.tokens_entrada - antes[0]
     salida = ia.consumo.tokens_salida - antes[1]
     coste: Decimal = ia.consumo.coste_usd - antes[2]

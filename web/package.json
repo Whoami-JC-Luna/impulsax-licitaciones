@@ -1,0 +1,14 @@
+{
+  "name": "impulsax-licitaciones-web",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "evidencias": "node scripts/copiar-evidencias.mjs",
+    "dev": "npm run evidencias && astro dev",
+    "build": "npm run evidencias && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^7.4.13"
+  }
+}

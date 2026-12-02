@@ -74,9 +74,19 @@ DIR_PLIEGOS = DIR_DATOS / "pliegos"
 DIR_EVIDENCIAS = DIR_DATOS / "evidencias"
 DIR_EXTRACCIONES = DIR_DATOS / "extracciones"  # <expediente>.json de la IA
 JSON_VERIFICACION = DIR_DATOS / "verificacion.json"  # avisos y cierre calculado por licitación
+JSON_RESULTADOS = DIR_DATOS / "resultados.json"  # salida final para el panel
+CSV_CONSUMO_IA = DIR_DATOS / "consumo_ia.csv"  # registro acumulado de llamadas a la IA
+
+# Validación manual contra el buscador oficial de la PLACSP (fecha de
+# publicación = objetivo y estado "Publicada"). La cifra baja con los días
+# porque el buscador mira el estado actual: 681 (30/11), 671 (1/12 14:45),
+# 666 (1/12 noche). Se compara con el criterio (a) del parseo.
+BUSCADOR_PUBLICADAS = 666
+BUSCADOR_CONSULTA = "2026-12-01"
 
 # Salidas intermedias del pipeline.
 CSV_PUBLICADAS_DIA = DIR_DATOS / "publicadas_dia.csv"
+CSV_EXCLUIDAS_PLAZO = DIR_DATOS / "excluidas_plazo.csv"  # plazo vencido antes del día objetivo
 CSV_CANDIDATAS = DIR_DATOS / "candidatas.csv"
 CSV_CLASIFICADAS = DIR_DATOS / "clasificadas.csv"
 MANIFEST_PLIEGOS = DIR_PLIEGOS / "manifest.csv"  # documento -> sha256 y URL

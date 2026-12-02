@@ -1,0 +1,239 @@
+"""Exportación de los resultados para el panel: datos/resultados.json.
+
+Sigue el formato del resultados.json del panel del 1/12 (exportar_web.py) y
+añade lo nuevo del sistema. Para cada una de las licitaciones del resultado
+(en_resultado = True):
+  - datos básicos del feed (expediente, órgano, título, enlace, plataforma,
+    estado, etiqueta sí/dudosa y de dónde sale la etiqueta);
+  - los 4 bloques ("pliego"): datos finales de motor.verificacion (revisión
+    humana o extracción de IA, con revision.json aplicada), con el cierre de
+    verificacion.json (fecha, etiqueta y nota);
+  - documentos con su origen (feed, ficha o manual) y estado de los pliegos;
+  - revisión: estado, campos corregidos, avisos (incluidas las discrepancias
+    anotadas), cifras confirmadas y avisos de la verificación.
+Arriba, los metadatos de la ejecución: fecha objetivo, fecha de los datos,
+embudo y coste de IA acumulado.
+
+    uv run python -m motor.exportacion
+"""
+
+import csv
+import json
+import logging
+from collections import Counter
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+
+from motor import config, fuentes, parseo, revision, verificacion
+from motor.parseo import FUENTES
+from motor.pliegos import plataforma
+from urllib.parse import urlparse
+
+log = logging.getLogger(__name__)
+
+
+def _leer(ruta: Path) -> list[dict[str, str]]:
+    if not ruta.exists():
+        return []
+    with ruta.open(encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def _num(x) -> float | None:
+    """Importe del CSV como número JSON (el panel espera números, no texto)."""
+    try:
+        return float(Decimal(x))
+    except Exception:
+        return None
+
+
+def fecha_datos() -> dict[str, str | None]:
+    """El <updated> más reciente de cada feed: hasta cuándo llegan los datos."""
+    return {
+        nombre.lower(): (f.isoformat(timespec="minutes") if (f := fuentes.ultima_actualizacion(d)) else None)
+        for nombre, d in FUENTES.items()
+    }
+
+
+def coste_ia() -> dict:
+    filas = _leer(config.CSV_CONSUMO_IA)
+    total = sum((Decimal(f["coste_usd"]) for f in filas if f["coste_usd"]), Decimal(0))
+    por_tarea: dict[str, Decimal] = {}
+    for f in filas:
+        tarea = f["tarea"].split(":", 1)[0] or "otra"
+        por_tarea[tarea] = por_tarea.get(tarea, Decimal(0)) + Decimal(f["coste_usd"] or 0)
+    return {
+        "usd": float(round(total, 4)),
+        "llamadas": sum(int(f["llamadas"] or 0) for f in filas),
+        "tokens_entrada": sum(int(f["tokens_entrada"] or 0) for f in filas),
+        "tokens_salida": sum(int(f["tokens_salida"] or 0) for f in filas),
+        "por_tarea": {t: float(round(c, 4)) for t, c in por_tarea.items()},
+        "sin_precio": any(not f["coste_usd"] for f in filas),
+        "nota": "Coste equivalente en API. Con claude -p y suscripción se descuenta de la cuota.",
+    }
+
+
+def documentos() -> dict[str, list[dict]]:
+    """expediente -> [{tipo, nombre, url, origen}] según el manifest de pliegos."""
+    docs: dict[str, list[dict]] = {}
+    for d in _leer(config.MANIFEST_PLIEGOS):
+        docs.setdefault(d["expediente"], []).append({
+            "tipo": d["tipo"],
+            "nombre": Path(d["fichero"]).name.split("__", 1)[-1],
+            "url": d["url"],
+            "origen": d.get("origen") or "feed",
+        })
+    return docs
+
+
+def excluidas_plazo(filas: list[dict[str, str]], revisiones: dict) -> dict:
+    """Bloque de Calidad: licitaciones excluidas por plazo vencido antes del día
+    objetivo. Las que ya estaban clasificadas como sí/dudosa (p. ej. 1952 y
+    10/2026) conservan su etiqueta y los datos de pliego extraídos."""
+    manual = {f["id"]: f["etiqueta"] for f in _leer(config.CSV_REFERENCIA)}
+    lista = []
+    for f in sorted(filas, key=lambda f: (f["cierre"], f["expediente"])):
+        etiqueta = manual.get(f["id"])
+        item = {
+            "id": f["id"], "expediente": f["expediente"], "titulo": f["titulo"], "organo": f["organo"],
+            "fuente": f["fuente"], "plataforma": plataforma(urlparse(f["enlace"]).hostname or ""),
+            "estado": f["estado"], "plazo_feed": f["cierre"], "motivo": f["motivo_exclusion"],
+            "importe_sin_iva": _num(f["importe_sin_iva"]), "primera_publicacion": f["primera_publicacion"],
+            "anuncios_dia": f["anuncios_dia"], "enlace": f["enlace"],
+            "etiqueta": etiqueta,  # solo si llegó a clasificarse antes de la regla
+        }
+        if etiqueta in ("si", "dudosa"):
+            pliego, origen = verificacion.datos_finales(f["expediente"], revisiones)
+            if pliego is not None:
+                pliego.pop("_meta", None)
+                item["pliego"], item["origen_datos"] = pliego, origen
+        lista.append(item)
+    return {
+        "regla": "Se excluye toda licitación cuyo plazo de presentación del feed "
+                 f"(TenderSubmissionDeadlinePeriod) es anterior al {config.FECHA_OBJETIVO:%d/%m/%Y} a las 00:00.",
+        "total": len(filas),
+        "por_origen": dict(Counter(f["fuente"] for f in filas)),
+        "por_estado": dict(Counter(f["estado"] for f in filas)),
+        "por_origen_estado": {f"{o} · {e}": n for (o, e), n in Counter((f["fuente"], f["estado"]) for f in filas).most_common()},
+        "antes_en_resultado": [i["expediente"] for i in lista if i["etiqueta"] in ("si", "dudosa")],
+        "lista": lista,
+    }
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    vigentes = _leer(config.CSV_PUBLICADAS_DIA)  # tras excluir plazo vencido
+    excluidas = _leer(config.CSV_EXCLUIDAS_PLAZO)
+    publicadas = vigentes + excluidas  # todas las publicadas el día (criterio b)
+    candidatas = _leer(config.CSV_CANDIDATAS)
+    clasificadas = _leer(config.CSV_CLASIFICADAS)
+    if not clasificadas:
+        log.error("no hay %s: lanza antes el pipeline hasta la clasificación", config.CSV_CLASIFICADAS)
+        return 1
+    revisiones = revision.cargar()
+    verif = json.loads(config.JSON_VERIFICACION.read_text(encoding="utf-8")) if config.JSON_VERIFICACION.exists() else {}
+    estado_pliegos = {f["expediente"]: f for f in _leer(config.ESTADO_PLIEGOS)}
+    docs = documentos()
+    referencia = {f["id"]: f["etiqueta"] for f in _leer(config.CSV_REFERENCIA)}
+
+    licitaciones = []
+    for f in clasificadas:
+        if f.get("en_resultado") != "True":
+            continue
+        exp = f["expediente"]
+        rev = revisiones.get(exp) or {}
+        pliego, origen_datos = verificacion.datos_finales(exp, revisiones)
+        v = verif.get(exp) or {}
+        if pliego is not None:
+            pliego.pop("_meta", None)
+            if v.get("cierre"):
+                pliego.setdefault("cierre", {}).update(v["cierre"])
+            pliego.get("cierre", {}).pop("fecha_anuncio", None)  # marca interna de la revisión
+        ep = estado_pliegos.get(exp) or {}
+        licitaciones.append({
+            "id": f["id"], "expediente": exp, "titulo": f["titulo"], "organo": f["organo"],
+            "fuente": f["fuente"],
+            "plataforma": plataforma(urlparse(f["enlace"]).hostname or ""),
+            "estado": f["estado"],
+            "republicada": f.get("republicada") == "True",
+            "primera_publicacion": f.get("primera_publicacion"),
+            "anuncios_dia": f.get("anuncios_dia"),
+            "importe_sin_iva": _num(f["importe_sin_iva"]),
+            "importe_con_iva": _num(f["importe_con_iva"]),
+            "valor_estimado": _num(f["valor_estimado"]),
+            "cpv": f["cpv"], "cierre_feed": f["cierre"], "enlace": f["enlace"],
+            "etiqueta": f["etiqueta_final"],
+            "origen_etiqueta": f.get("origen_etiqueta_final"),
+            "motivo": f["motivo_ia"],
+            "pliego": pliego,
+            "origen_datos": origen_datos,
+            "documentos": docs.get(exp, []),
+            "pliegos": {
+                "origen": ep.get("origen_pliegos") or None,
+                "pendientes": ep.get("pliegos_pendientes") or None,
+                "detalle": ep.get("detalle") or None,
+            },
+            "revision": {
+                "estado": rev.get("estado", "checks" if pliego else "pendiente"),
+                "corregidos": list((rev.get("cambios") or {}).keys()),
+                "avisos": rev.get("avisos", []),
+                "cifras_confirmadas": rev.get("cifras_confirmadas", []),
+                "avisos_verificacion": v.get("avisos", []),
+            },
+        })
+
+    conteo = lambda e: sum(f["etiqueta_final"] == e for f in clasificadas)
+    datos = {
+        "ejemplo": False,
+        "generado": datetime.now(config.ZONA_HORARIA).isoformat(timespec="minutes"),
+        "fecha": config.FECHA_OBJETIVO.isoformat(),
+        "fecha_datos": fecha_datos(),
+        "embudo": {
+            "web_publicadas": config.BUSCADOR_PUBLICADAS,
+            "web_consulta": config.BUSCADOR_CONSULTA,
+            "publicadas": len(publicadas),
+            "placsp": sum(f["fuente"] == "PLACSP" for f in publicadas),
+            "agregadas": sum(f["fuente"] == "Agregadas" for f in publicadas),
+            "nuevas": sum(f["republicada"] == "False" for f in publicadas),
+            "republicadas": sum(f["republicada"] == "True" for f in publicadas),
+            # Criterio (a) del parseo: lo que cuenta el buscador filtrando por
+            # "Publicada" (estado PUB y cualquier anuncio ese día).
+            "publicadas_criterio_buscador": len(parseo.validacion_buscador(parseo.cargar())),
+            "plazo_vencido": len(excluidas),
+            "vigentes": len(vigentes),
+            "candidatas": len(candidatas),
+            "si": conteo("si"), "dudosas": conteo("dudosa"), "no": conteo("no"),
+            "resultado": len(licitaciones),
+        },
+        "calidad": {
+            "coincidencia_manual": {
+                "aciertos": sum(referencia.get(f["id"]) == f["etiqueta_ia"] for f in clasificadas if f["id"] in referencia),
+                "total": sum(f["id"] in referencia for f in clasificadas),
+            } if referencia else None,
+            "escapadas_reglas": None,  # requiere una revisión de las no candidatas que no existe en este sistema
+            "verificacion_avisos": sum(bool((verif.get(l["expediente"]) or {}).get("avisos")) for l in licitaciones),
+            "sin_plazo_feed": sum(bool(f.get("nota_plazo")) for f in vigentes),
+            "excluidas_plazo": excluidas_plazo(excluidas, revisiones),
+        },
+        "coste_ia": coste_ia(),
+        "licitaciones": licitaciones,
+    }
+
+    destino = config.JSON_RESULTADOS
+    temporal = destino.with_name(destino.name + ".part")
+    temporal.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporal.replace(destino)
+    e = datos["embudo"]
+    log.info("%s: %d licitaciones (%d sí, %d dudosas) · embudo %d → %d → %d → %d · coste IA %.4f $",
+             destino, len(licitaciones), sum(l["etiqueta"] == "si" for l in licitaciones),
+             sum(l["etiqueta"] == "dudosa" for l in licitaciones),
+             e["publicadas"], e["vigentes"], e["candidatas"], e["resultado"], datos["coste_ia"]["usd"])
+    sin_pliego = [l["expediente"] for l in licitaciones if l["pliego"] is None]
+    if sin_pliego:
+        log.warning("sin datos de pliego: %s", ", ".join(sin_pliego))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
