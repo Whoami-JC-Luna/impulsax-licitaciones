@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv/
+
+# Secretos / variables de entorno
+.env
+
+# Datos descargados (feeds, pliegos, intermedios); se mantiene la carpeta
+datos/*
+!datos/.gitkeep
+
+# Frontend
+node_modules/
+referencia_scripts/

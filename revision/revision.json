@@ -1,0 +1,200 @@
+{
+  "_info": "Revisión humana de lo extraído por la IA. 'cambios' sobrescribe campos del JSON del pliego (ruta con puntos; 'baremo.anormalidad' = fila de anormalidad; 'baremo.criterio:X' = criterio que empieza por X; 'baremo.quitar:X' = quita las filas que empiezan por X; 'cierre.fecha_anuncio': true = el cierre es la fecha del anuncio). 'avisos' se muestran en el panel con enlace al documento indicado (anuncio, PCAP, PPT o ANEXOn); un aviso con 'campo' deja anotada una discrepancia de ese campo. 'cifras_confirmadas': cifras comprobadas a mano aunque el pliego no las escriba en número. estado: revisado (revisión completa) | checks (solo correcciones puntuales).",
+  "2026000129/SERV/HAC": {
+    "estado": "revisado",
+    "avisos": [
+      {
+        "texto": "La fórmula del precio parece invertida: con Pi = Pmax·(Ofx/Ofi) una oferta con menos baja superaría los 100 puntos. Lo lógico sería Ofi/Ofx. Consultar al órgano antes de ofertar.",
+        "doc": "PCAP",
+        "donde": "cl. 11"
+      },
+      {
+        "texto": "Errata en el PCAP: indica 30.942,00 € IVA incluido, pero la tabla da 30.492,00 € (25.200 + 5.292). Se toma 30.492,00 €.",
+        "doc": "PCAP",
+        "donde": "cl. 3"
+      }
+    ]
+  },
+  "2026-065": {
+    "estado": "revisado",
+    "cambios": {
+      "cierre.lugar": "Electrónica, mediante la herramienta de presentación de ofertas de la PLACSP (licitación electrónica, apartado I del cuadro de características)",
+      "baremo.anormalidad": "«Los indicados reglamentariamente» (apartado K del cuadro de características, art. 149 LCSP).",
+      "baremo.quitar:Criterios evaluables mediante juicios de valor": true
+    },
+    "avisos": [
+      {
+        "texto": "Con IVA (73.144,50 €) supera los 70.000 €; el criterio aplicado es el presupuesto sin IVA (60.450,00 €).",
+        "doc": "PCAP",
+        "donde": "apartado A"
+      },
+      {
+        "texto": "Los 20 puntos de juicio de valor se obtienen en una demostración práctica sobre A3Innuva, grabada en vídeo.",
+        "doc": "PCAP",
+        "donde": "cuadro de criterios"
+      },
+      {
+        "texto": "Anormalidad: el pliego remite a «los indicados reglamentariamente», sin fijar umbrales; en la práctica serían los del art. 85 del RGLCAP (interpretación, no figura en el pliego).",
+        "doc": "PCAP",
+        "donde": "apartado K"
+      }
+    ]
+  },
+  "55027/2026": {
+    "estado": "revisado",
+    "cambios": {
+      "cuanto_pagan.prorrogas": "No se admite prórroga (Quadre de característiques, letra D)",
+      "cierre.fecha_anuncio": true
+    },
+    "avisos": [
+      {
+        "texto": "El baremo y el plazo no están en el PCAP sino en el «Quadre de característiques / criteris» (anexo CCC); se extrajeron de ese anexo.",
+        "doc": "ANEXO1",
+        "donde": "Quadre"
+      },
+      {
+        "texto": "Republicada el 24/11: el plazo del pliego no coincide con el del anuncio. Manda el anuncio vigente.",
+        "doc": "anuncio"
+      }
+    ]
+  },
+  "1223/2026": {
+    "estado": "revisado",
+    "avisos": [
+      {
+        "texto": "Discrepancia de importe: el anuncio da 33.057,85 € sin IVA, que corresponde a una anualidad. El pliego fija 66.115,70 € sin IVA (80.000 € con IVA) para los 2 años. Manda el pliego.",
+        "doc": "PCAP",
+        "donde": "cl. 3.1"
+      },
+      {
+        "texto": "Con IVA (80.000 €) supera los 70.000 €; el criterio aplicado es el presupuesto sin IVA.",
+        "doc": "PCAP",
+        "donde": "cl. 3.1"
+      },
+      {
+        "texto": "La fórmula del precio aparece como imagen en el criterio 1; el pliego la repite en texto («Pi = Pmax (Bi/Bmax)»), que es la que se recoge.",
+        "doc": "PCAP",
+        "donde": "cl. 22.2.2, págs. 15-16",
+        "pagina": 15,
+        "imagen": "evidencias/1223_formula_p15.png",
+        "foco": 50
+      },
+      {
+        "texto": "Importe sin IVA: el PCAP (pág. 3) indica un presupuesto máximo de licitación de 66.115,70 € (IVA excluido); el feed indica 33.057,85 €.",
+        "doc": "PCAP",
+        "donde": "pág. 3",
+        "campo": "cuanto_pagan.importe_sin_iva"
+      }
+    ],
+    "cambios": {
+      "baremo.anormalidad": "«22.3. Ofertas anormalmente bajas: se tendrán en cuenta para su apreciación las normas establecidas en el art. 85 del Reglamento general de la Ley de Contratos de las Administraciones Públicas (RD 1098/2001, de 12 de octubre)» (PCAP cl. 22.3, pág. 15). «En caso de ofertas incursas en valores anormales o desproporcionados, se seguirá el procedimiento previsto en el artículo 149 LCSP.» (PCAP, pág. 16)."
+    }
+  },
+  "006_26001719": {
+    "estado": "revisado",
+    "avisos": [
+      {
+        "texto": "El pliego da 30 días naturales (desde el 25/11 saldría el 24/12), pero el anuncio fija el 28/12/2026 12:00. Manda el anuncio; confirmar en él.",
+        "doc": "anuncio"
+      },
+      {
+        "texto": "La fórmula del precio está como imagen en el PCAP (no se extrae como texto); transcrita a mano.",
+        "doc": "PCAP",
+        "donde": "cl. 10.4.1, pág. 21",
+        "pagina": 21,
+        "imagen": "evidencias/icub_formula_p21.png",
+        "foco": 45
+      }
+    ],
+    "cambios": {
+      "baremo.criterio:C1": "Por cada precio/hora: (Precio unitario máx. − precio ofertado) / (Precio unitario máx. − mejor precio ofertado) × Puntos máx. Sénior/coordinador: 15 puntos, máx. 66,44 €/h. Júnior: 10 puntos, máx. 27,18 €/h. Máxima puntuación al precio más bajo admisible (no anormal ni superior al máximo). Los precios se mantienen en las prórrogas.",
+      "cierre.fecha_anuncio": true
+    }
+  },
+  "CONMIX-0310/2026": {
+    "estado": "revisado",
+    "avisos": [
+      {
+        "texto": "10 días hábiles desde el 25/11 dan el 09/12 si el 07/12 es hábil en Cataluña; coincide con el anuncio.",
+        "doc": "anuncio"
+      }
+    ],
+    "cambios": {
+      "cuanto_pagan.prorrogas": "No se prevé prórroga (apartado D del cuadro de características)"
+    }
+  },
+  "8004330008-2026-0011604": {
+    "estado": "revisado",
+    "avisos": [
+      {
+        "texto": "La presentación es en la plataforma electrónica de la Diputació de Tarragona, no en la de la Generalitat. Requiere alta previa en su registro de licitadores.",
+        "doc": "PCAP",
+        "donde": "ap. 2.2.1"
+      }
+    ],
+    "cambios": {
+      "cuanto_pagan.prorrogas": "No se prevé prórroga (cuadro resumen: «Pròrroga: NO»)",
+      "baremo.anormalidad": "Anexo de parámetros (sobre la puntuación total, no solo el precio). 1 licitador: oferta 25 % inferior al presupuesto y más del 80 % de la puntuación en criterios distintos del precio. 2 licitadores: puntuación total superior en más de un 20 % a la más baja. 3 o más: puntuación superior en más de un 10 % a la media aritmética (excluyendo antes las inferiores al 90 % de la media)."
+    }
+  },
+  "2026/ETSAE0921/00001827E": {
+    "estado": "revisado",
+    "avisos": [
+      {
+        "texto": "La fórmula del precio tiene un suelo (VRV = 70 % del presupuesto, 36.116,50 €): bajar de ahí no da más puntos.",
+        "doc": "PCAP"
+      }
+    ]
+  },
+  "962/2026": {
+    "estado": "revisado"
+  },
+  "33/2026": {
+    "estado": "checks",
+    "cambios": {
+      "baremo.anormalidad": "Ofertas anormalmente bajas: aquellas cuyo precio sea inferior al mayor de: (a) 90% del precio medio de ofertas admitidas técnicamente (si hay 4+ ofertas válidas; se excluyen oferta más cara y más barata si hay 6+); (b) 70 % del tipo de licitación. Licitadores disponen de 3 días hábiles desde notificación para justificar viabilidad técnica y económica o serán descalificadas (Art. 149 LCSP)"
+    }
+  },
+  "0098-26": {
+    "estado": "checks",
+    "cambios": {
+      "cierre.lugar": "No consta",
+      "baremo.anormalidad": "No consta en el pliego"
+    },
+    "cifras_confirmadas": [
+      {
+        "valor": "10188.81",
+        "nota": "Importe con IVA escrito solo en letras («diez mil ciento ochenta y ocho euros, con ochenta un céntimo»), PCAP pág. 2, apartado 7.1."
+      }
+    ]
+  },
+  "PcPG/2026/829652": {
+    "estado": "checks",
+    "avisos": [
+      {
+        "texto": "Importe sin IVA: el PCAP (pág. 3) indica un presupuesto base de licitación de 24.000,00 € (IVA excluido) y 29.040,00 € con IVA; el feed indica 29.040 € sin IVA.",
+        "doc": "PCAP",
+        "donde": "pág. 3",
+        "campo": "cuanto_pagan.importe_sin_iva"
+      }
+    ]
+  },
+  "26/ANT/54046": {
+    "estado": "checks",
+    "cambios": {
+      "cuanto_pagan.prorrogas": "No consta en el pliego"
+    }
+  },
+  "CP00155/2026": {
+    "estado": "checks",
+    "cambios": {
+      "observaciones": "1. La duración total estimada es: 1 año inicial + 3 × 12 meses = 4 años (48 meses). El valor estimado de 223.314,00 € incluye el inicial (53.170 × 4) más modificaciones previstas de 10.634,00 € durante toda la vigencia (prórrogas incluidas). 2. El límite máximo presupuestario con IVA (270.209,94 €) se calcula como 223.314 × 1,21 = 270.209,94 €. 3. No se prevén lotes (apartado B.2 del Cuadro de características). 4. No se exige garantía provisional ni definitiva (apartados E.1 y E.2). 5. No se admiten variantes (Anexo III). 6. Se autoriza presentación de mejoras a la prestación del servicio (apartado K.2). 7. Se permite subcontratación con límites de LCSP (apartado L). 8. No se admite revisión de precios durante toda la vigencia del contrato, prórrogas incluidas (apartado J). 9. Los criterios de adjudicación se acreditarán mediante información en Anexo V con consideración de declaración responsable."
+    }
+  },
+  "300/2026/00590": {
+    "estado": "checks",
+    "cambios": {
+      "cierre.fecha_anuncio": true
+    }
+  }
+}
