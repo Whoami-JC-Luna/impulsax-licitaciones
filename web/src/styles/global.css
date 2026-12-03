@@ -20,6 +20,9 @@
   --sombra: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
   --barra: 60px;
   --lateral: 240px;
+  --lateral-fondo: #244f78;   /* barra lateral de filtros */
+  --lateral-texto: #ffffff;
+  --lateral-suave: #c9d8e8;   /* etiquetas: 6,1:1 sobre el fondo */
   --ancho: 1400px;   /* contenedor común: cabecera, Inicio y pestañas */
   --margen: 1.8rem;
   --borde-cont: calc(max(0px, (100% - var(--ancho)) / 2) + var(--margen));
@@ -29,6 +32,8 @@
   line-height: 1.5;
 }
 * { box-sizing: border-box; }
+/* hueco fijo para la barra de desplazamiento: el ancho no salta entre pestañas */
+html { scrollbar-gutter: stable; }
 body { margin: 0; }
 a { color: var(--marca); }
 h1, h2, h3, h4 { line-height: 1.25; margin: 0; }
@@ -135,7 +140,7 @@ body.en-inicio .principal { max-width: none; padding: 0; }
 body.en-inicio .app { padding-inline: 0; }
 .lateral {
   position: sticky; top: var(--barra); align-self: start; height: calc(100vh - var(--barra)); overflow-y: auto;
-  background: var(--panel); border-right: 1px solid var(--borde); padding: 1.3rem 1.1rem;
+  background: var(--lateral-fondo); color: var(--lateral-texto); padding: 1.3rem 1.1rem;
 }
 .boton-menu { display: none; }
 .filtros { display: flex; flex-direction: column; gap: 0.35rem; }
@@ -152,6 +157,28 @@ body.en-inicio .app { padding-inline: 0; }
   border-radius: 7px; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.85rem; cursor: pointer;
 }
 .limpiar:hover { border-color: var(--marca); background: var(--marca-claro); }
+/* Categoría: alto reservado para el máximo de opciones (--n) */
+.f-cats { display: flex; flex-direction: column; gap: 0.35rem; min-height: calc(var(--n, 3) * 1.38rem + (var(--n, 3) - 1) * 0.35rem); }
+/* Bienvenida encima de los filtros */
+.bienvenida { margin: 0 0 0.9rem; padding-bottom: 0.9rem; border-bottom: 1px solid rgba(255, 255, 255, .22); font-size: 0.86rem; line-height: 1.5; color: var(--lateral-suave); }
+.bienvenida p { margin: 0; }
+.bienvenida b { color: #ffffff; }
+.bienvenida-t { font-size: 1.05rem; font-weight: 700; color: #ffffff; letter-spacing: -0.01em; margin-bottom: 0.45rem !important; }
+.bienvenida-t::after { content: ""; display: block; width: 2rem; height: 3px; margin-top: 0.35rem; border-radius: 2px; background: #7fb2e5; }
+/* Barra lateral oscura: textos claros, campos blancos y contadores con contraste */
+.lateral h4, .lateral .etq-campo { color: var(--lateral-suave); }
+.lateral .check { color: var(--lateral-texto); }
+.lateral .check input, .lateral .f-estado input { accent-color: #ffffff; }
+.lateral .check:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .45); }
+.lateral .filtros select, .lateral .filtros input[type="search"] { border-color: transparent; }
+.lateral .filtros select:focus, .lateral .filtros input[type="search"]:focus,
+.lateral .check input:focus-visible, .lateral .limpiar:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; border-color: transparent; }
+.lateral .limpiar { color: #ffffff; border-color: rgba(255, 255, 255, .55); }
+.lateral .limpiar:hover { background: rgba(255, 255, 255, .14); border-color: #ffffff; }
+.lateral .f-cuenta { color: #ffffff; background: rgba(255, 255, 255, .16); }
+.lateral .check:has(input:checked) .f-cuenta { background: #ffffff; color: var(--lateral-fondo); }
+.lateral .boton-menu { background: rgba(255, 255, 255, .1); color: #ffffff; border-color: rgba(255, 255, 255, .35); }
+.lateral .boton-menu::after { color: var(--lateral-suave); }
 
 .principal { padding: 1.5rem var(--margen) 2.5rem; min-width: 0; }
 .cab { margin-bottom: 1.1rem; }
@@ -186,6 +213,19 @@ body.en-inicio .app { padding-inline: 0; }
 .tabla-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; background: var(--panel); }
 .listado { border: 1px solid var(--borde); border-radius: var(--radio); font-size: 0.9rem; box-shadow: var(--sombra); }
+/* Columnas fijas: Resultado y Posible interés miden igual; el título se
+   queda con el resto del ancho */
+.listado { table-layout: fixed; }
+.listado .col-cierre { width: 190px; }
+.listado .col-organo { width: 135px; }
+.listado .col-importe { width: 95px; }
+.listado .col-plat { width: 105px; }
+.listado .col-cat { width: 120px; }
+.listado .col-baremo { width: 130px; }
+.listado > tbody > tr.fila > td { overflow-wrap: anywhere; }
+.listado > tbody > tr.fila > td.celda-cierre, .listado > tbody > tr.fila > td.num { overflow-wrap: normal; }
+/* Órgano: hasta dos líneas; si no cabe, puntos suspensivos y el nombre entero en el title */
+.organo-txt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: normal; }
 .listado th {
   text-align: left; background: #f7f8fa; color: var(--suave); font-weight: 600; font-size: 0.72rem;
   text-transform: uppercase; letter-spacing: 0.04em; padding: 0.6rem 0.75rem; white-space: nowrap;
@@ -225,10 +265,22 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); }
 .celda-cat { white-space: nowrap; }
 .celda-cat .chip + .chip { margin-left: 0.25rem; }
 .motivo-cat { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: var(--suave); line-height: 1.35; }
-/* Posible interés, a revisar: sección bajo la tabla del resultado */
-.cab-revisar { margin-top: 2.2rem; padding-top: 1.4rem; border-top: 1px solid var(--borde); }
-.cab-revisar h2 { font-size: 1.1rem; margin: 0; }
-.cab-revisar p { max-width: 70ch; }
+/* Pestañas del listado: Resultado / Posible interés, a revisar */
+.subpestanas { display: flex; gap: 0.25rem; margin: 1.1rem 0 0; border-bottom: 1px solid var(--borde); flex-wrap: wrap; scroll-margin-top: calc(var(--barra) + 0.5rem); }
+.subpestana {
+  font: inherit; font-size: 0.95rem; font-weight: 600; color: var(--suave); background: transparent;
+  border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; padding: 0.55rem 1rem;
+  margin-bottom: -1px; cursor: pointer; white-space: nowrap;
+}
+.subpestana:hover { color: var(--marca); }
+.subpestana.activa { color: var(--marca); background: var(--panel); border-color: var(--borde); border-bottom: 1px solid var(--panel); }
+.subpestana-n { font-weight: 500; color: var(--suave); }
+.grupo-intro { max-width: 75ch; margin: 0.9rem 0 0.8rem; font-size: 0.92rem; line-height: 1.5; }
+/* Estado en la barra lateral: contador a la derecha de cada opción */
+.f-estado { display: flex; flex-direction: column; gap: 0.35rem; }
+.f-estado input { accent-color: var(--marca); width: 1rem; height: 1rem; }
+.f-cuenta { margin-left: auto; min-width: 1.6rem; text-align: center; font-size: 0.78rem; font-weight: 600; color: var(--suave); background: #eef1f4; border-radius: 999px; padding: 0.05rem 0.4rem; }
+.check:has(input:checked) .f-cuenta { background: var(--marca-claro); color: var(--marca); }
 .encaje .encaje-sep { display: block; margin-top: 0.6rem; }
 .plazo:empty { display: none; }
 .plazo.cerrada { background: #eef1f4; color: var(--suave); }
@@ -237,7 +289,7 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); }
 .plazo.abierta { background: var(--ok-fondo); color: var(--ok); }
 
 /* Reparto del baremo */
-.reparto { min-width: 120px; }
+.reparto { min-width: 0; }
 .barra-baremo, .reparto .barra { height: 6px; background: #dde4ec; border-radius: 3px; overflow: hidden; margin: 0.35rem 0 0.15rem; }
 .reparto .barra span { display: block; height: 100%; background: var(--marca); }
 .reparto small { color: var(--suave); white-space: nowrap; }
@@ -309,7 +361,7 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); }
   .barra-in { flex-direction: column; align-items: stretch; gap: 0.35rem; padding: 0.6rem 1rem 0; }
   .pestanas { height: 2.6rem; margin: 0 -0.4rem; }
   .app, .app.sin-lateral { display: block; }
-  .lateral { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--borde); padding: 0.6rem 1rem; }
+  .lateral { position: static; height: auto; padding: 0.6rem 1rem; }
   .boton-menu {
     display: block; width: 100%; text-align: left; background: var(--fondo); color: var(--texto);
     border: 1px solid var(--borde); border-radius: 8px; padding: 0.5rem 0.75rem; font: inherit; font-weight: 600; cursor: pointer;
@@ -322,8 +374,11 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); }
   .principal { padding: 1rem; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .celda-organo { display: none; }
-  .listado th:nth-child(3) { display: none; }
-  .fila { scroll-margin-top: 1rem; }
+  .listado th:nth-child(3), .listado .col-organo { display: none; }
+  .listado { min-width: 820px; }
+  .bienvenida { display: none; }
+  /* la barra de arriba mide unos 80 px en móvil */
+  .fila, .subpestanas { scroll-margin-top: 5.6rem; }
 }
 
 @media (max-width: 700px) { .kpis-resultado { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

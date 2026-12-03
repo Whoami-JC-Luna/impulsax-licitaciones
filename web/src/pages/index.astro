@@ -135,16 +135,27 @@ const porCierre = (a: any, b: any) => cierre(a).localeCompare(cierre(b));
 const licitaciones = [...datos.licitaciones].sort(porCierre);
 // Posible interés: relacionadas cuyo objeto no es Web, Software ni IA
 const aRevisar = [...(datos.a_revisar ?? [])].sort(porCierre);
-const catsResultado = ORDEN_CAT.filter((c) =>
-  licitaciones.some((l) => l.categoria?.includes(c)),
-);
 const grupos = [
   { id: "listado", lista: licitaciones, revisar: false },
   ...(aRevisar.length ? [{ id: "revisar", lista: aRevisar, revisar: true }] : []),
 ];
+// Filtros de la barra lateral: se pintan todas las opciones y el navegador
+// deja visibles solo las de la pestaña activa (Resultado o Posible interés)
+const catsFiltro = ORDEN_CAT.filter((c) =>
+  [...licitaciones, ...aRevisar].some((l) => l.categoria?.includes(c)),
+);
 const plataformas = [
-  ...new Set(licitaciones.map((l) => l.plataforma)),
+  ...new Set([...licitaciones, ...aRevisar].map((l) => l.plataforma)),
 ].sort();
+// Alto fijo del bloque Categoría: el de la pestaña con más categorías, para
+// que la barra no salte al cambiar entre Resultado y Posible interés
+const nCats = (lista: any[]) => new Set(lista.flatMap((l) => l.categoria ?? [])).size;
+const maxCatsFiltro = Math.max(nCats(licitaciones), nCats(aRevisar));
+const ESTADOS_FILTRO = [
+  ["todas", "Todas"],
+  ["abiertas", "Abiertas hoy"],
+  ["cerradas", "Cerradas"],
+];
 const fd = datos.fecha_datos ?? {};
 const emb = datos.embudo ?? {};
 const cob = datos.cobertura ?? null;
@@ -360,6 +371,14 @@ const datosA = [
 
     <div class="app" id="app">
       <aside class="lateral" id="lateral" aria-label="Filtros de la tabla">
+        <div class="bienvenida">
+          <p class="bienvenida-t">Te doy la bienvenida</p>
+          <p>
+            Mi solución al <b>reto técnico FDE de Impulsax</b>: licitaciones
+            de web, software e IA de menos de 70.000 €, publicadas el{" "}
+            {fechaObjetivoCorta}, con los pliegos comprobados.
+          </p>
+        </div>
         <button
           class="boton-menu"
           id="boton-menu"
@@ -371,17 +390,33 @@ const datosA = [
         <div class="menu" id="menu">
           <section class="filtros" id="filtros">
             <h4>Filtros</h4>
-            <label class="check">
-              <input type="checkbox" id="f-abiertas" /> Abiertas ahora
-            </label>
+            <span class="etq-campo">Buscar</span>
+            <input
+              type="search"
+              id="f-texto"
+              placeholder="Título, órgano, expediente…"
+            />
+
+            <span class="etq-campo" id="etq-estado">Estado</span>
+            <div class="f-estado" role="radiogroup" aria-labelledby="etq-estado">
+              {ESTADOS_FILTRO.map(([v, t]) => (
+                <label class="check">
+                  <input type="radio" name="f-estado" value={v} checked={v === "todas"} />{" "}
+                  {t}
+                  <span class="f-cuenta" data-cuenta={v}></span>
+                </label>
+              ))}
+            </div>
 
             <span class="etq-campo">Categoría</span>
-            {catsResultado.map((c) => (
-              <label class="check">
-                <input type="checkbox" class="f-cat" value={c} checked />{" "}
-                {NOMBRE_CAT[c] ?? c}
-              </label>
-            ))}
+            <div class="f-cats" style={`--n: ${maxCatsFiltro}`}>
+              {catsFiltro.map((c) => (
+                <label class="check" data-cat-op={c}>
+                  <input type="checkbox" class="f-cat" value={c} checked />{" "}
+                  {NOMBRE_CAT[c] ?? c}
+                </label>
+              ))}
+            </div>
 
             <span class="etq-campo">Plataforma</span>
             <select id="f-plataforma">
@@ -391,12 +426,6 @@ const datosA = [
               ))}
             </select>
 
-            <span class="etq-campo">Buscar</span>
-            <input
-              type="search"
-              id="f-texto"
-              placeholder="Título, órgano, expediente…"
-            />
             <button class="limpiar" id="f-limpiar" type="button">
               Quitar filtros
             </button>
@@ -652,22 +681,51 @@ const datosA = [
           </section>
           </details>
 
+          {grupos.length > 1 && (
+            <div class="subpestanas" role="tablist" aria-label="Listado">
+              {grupos.map((g) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class:list={["subpestana", { activa: !g.revisar }]}
+                  data-grupo={g.id}
+                  aria-selected={g.revisar ? "false" : "true"}
+                  aria-controls={"grupo-" + g.id}
+                >
+                  {g.revisar ? "Posible interés" : "Resultado"}{" "}
+                  <span class="subpestana-n">({g.lista.length})</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {grupos.map((g) => (
-          <>
+          <div
+            class="grupo"
+            id={"grupo-" + g.id}
+            data-grupo={g.id}
+            role={grupos.length > 1 ? "tabpanel" : undefined}
+            hidden={g.revisar}
+          >
           {g.revisar && (
-            <header class="cab cab-revisar" id="posible-interes">
-              <h2>Posible interés, a revisar ({g.lista.length})</h2>
-              <p class="muted">
-                Relacionadas con la informática, pero su objeto principal no
-                es web, software ni IA: informática general (Servicios TI) o
-                un objeto poco claro (Dudosa). No se descartan: cada una
-                lleva el motivo para decidir. No cuentan en los indicadores
-                ni les afectan los filtros.
-              </p>
-            </header>
+            <p class="muted grupo-intro" id="posible-interes">
+              Relacionadas con la informática, pero su objeto principal no
+              es web, software ni IA: informática general (Servicios TI) o
+              un objeto poco claro (Dudosa). No se descartan: cada una
+              lleva el motivo para decidir. No cuentan en los indicadores.
+            </p>
           )}
           <div class="tabla-scroll">
             <table class="listado" id={g.id}>
+              <colgroup>
+                <col class="col-cierre" />
+                <col />
+                <col class="col-organo" />
+                <col class="col-importe" />
+                <col class="col-plat" />
+                <col class="col-cat" />
+                <col class="col-baremo" />
+              </colgroup>
               <thead>
                 <tr>
                   <th>Cierre</th>
@@ -737,7 +795,9 @@ const datosA = [
                             </span>
                           )}
                         </td>
-                        <td class="celda-organo">{l.organo}</td>
+                        <td class="celda-organo">
+                          <span class="organo-txt" title={l.organo}>{l.organo}</span>
+                        </td>
                         <td class="num">
                           {eur0(importe(l, "importe_sin_iva")) ?? "—"}
                         </td>
@@ -1188,12 +1248,10 @@ const datosA = [
               </tbody>
             </table>
           </div>
-          {!g.revisar && (
-            <p class="sin-resultados" id="sin-resultados" hidden>
-              Ninguna licitación cumple los filtros.
-            </p>
-          )}
-          </>
+          <p class="sin-resultados" hidden>
+            Ninguna licitación cumple los filtros.
+          </p>
+          </div>
           ))}
           <p class="pie">
             Generado el {datos.generado.replace("T", " ").slice(0, 16)}. Las
@@ -2198,34 +2256,74 @@ const datosA = [
           });
         });
 
-        // Filtros y KPIs
-        const fAbiertas = document.getElementById("f-abiertas");
+        // Filtros y KPIs. Buscar, Estado y Plataforma son comunes a las dos
+        // pestañas del listado; la Categoría se guarda por pestaña, porque
+        // cada una tiene las suyas. Todo se aplica a la pestaña activa.
+        const fEstado = [...document.querySelectorAll('input[name="f-estado"]')];
         const fCats = [...document.querySelectorAll(".f-cat")];
         const fPlat = document.getElementById("f-plataforma");
         const fTexto = document.getElementById("f-texto");
+        const opcionesPlat = [...fPlat.options];
         const fechaHora = (d) =>
           d.toLocaleDateString("es-ES", { day: "2-digit", month: "short" }) +
           " · " +
           d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
+        const gruposEl = [...document.querySelectorAll(".grupo")];
+        const filasGrupo = (g) => [
+          ...document.querySelectorAll(`#grupo-${g} tr.fila`),
+        ];
+        let grupoActivo = "listado";
+        const catsPorGrupo = {}; // grupo -> categorías desmarcadas
+        const catsDeGrupo = (g) =>
+          new Set(filasGrupo(g).flatMap((f) => f.dataset.cat.split(" ")));
+        const estadoDe = (fila) =>
+          abierta(fila) ? "abiertas" : fechaDe(fila) ? "cerradas" : "";
+
+        // Filtros actuales; las categorías, solo las visibles en la pestaña
+        const leer = () => ({
+          estado: (fEstado.find((x) => x.checked) ?? fEstado[0]).value,
+          cats: fCats
+            .filter((x) => x.checked && !x.closest("label").hidden)
+            .map((x) => x.value),
+          plat: fPlat.value,
+          texto: fTexto.value.trim().toLowerCase(),
+        });
+        const cumple = (fila, f, conEstado) =>
+          (!conEstado || f.estado === "todas" || estadoDe(fila) === f.estado) &&
+          // entra si alguna de sus categorías está marcada
+          fila.dataset.cat.split(" ").some((c) => f.cats.includes(c)) &&
+          (!f.plat || fila.dataset.plat === f.plat) &&
+          (!f.texto || fila.dataset.texto.includes(f.texto));
+
         const aplicar = () => {
-          const cats = fCats.filter((x) => x.checked).map((x) => x.value);
-          const texto = fTexto.value.trim().toLowerCase();
+          const f = leer();
+          const propias = filasGrupo(grupoActivo);
           const visibles = [];
-          filas.forEach((fila) => {
-            const ok =
-              (!fAbiertas.checked || abierta(fila)) &&
-              // entra si alguna de sus categorías está marcada
-              fila.dataset.cat.split(" ").some((c) => cats.includes(c)) &&
-              (!fPlat.value || fila.dataset.plat === fPlat.value) &&
-              (!texto || fila.dataset.texto.includes(texto));
+          propias.forEach((fila) => {
+            const ok = cumple(fila, f, true);
             fila.classList.toggle("oculto", !ok);
             if (!ok && fila.getAttribute("aria-expanded") === "true")
               cerrarTodas();
             if (ok) visibles.push(fila);
           });
-          // KPIs: Inicio (k-) siempre sobre todo el resultado; Resultado (r-)
-          // sobre lo filtrado. Las de «a revisar» no cuentan.
+          // Contador de cada estado: con los demás filtros aplicados
+          const sinEstado = propias.filter((fila) => cumple(fila, f, false));
+          document.querySelectorAll("[data-cuenta]").forEach((el) => {
+            const v = el.dataset.cuenta;
+            el.textContent =
+              v === "todas"
+                ? sinEstado.length
+                : sinEstado.filter((x) => estadoDe(x) === v).length;
+          });
+          document
+            .querySelector(`#grupo-${grupoActivo} .sin-resultados`)
+            .toggleAttribute("hidden", visibles.length > 0);
+
+          // KPIs: siempre sobre las del resultado, nunca las de «Posible
+          // interés». Inicio (k-) sobre todas; Resultado (r-) sobre lo
+          // filtrado en la pestaña Resultado: con «Posible interés» activa se
+          // quedan como estaban.
           const pintarKpis = (lista, pre) => {
             const fijar = (id, v) => {
               const el = document.getElementById(pre + id);
@@ -2251,21 +2349,63 @@ const datosA = [
               : "—";
           };
           pintarKpis([...filas], "k-");
-          pintarKpis(visibles, "r-");
-          document.getElementById("sin-resultados").hidden =
-            visibles.length > 0;
+          if (grupoActivo === "listado") pintarKpis(visibles, "r-");
         };
-        [fAbiertas, fPlat, ...fCats].forEach((el) =>
+        [fPlat, ...fEstado, ...fCats].forEach((el) =>
           el.addEventListener("change", aplicar),
         );
         fTexto.addEventListener("input", aplicar);
-        document.getElementById("f-limpiar").addEventListener("click", () => {
-          fAbiertas.checked = false;
+        const limpiar = () => {
+          fEstado.forEach((x) => (x.checked = x.value === "todas"));
           fCats.forEach((x) => (x.checked = true));
+          for (const g in catsPorGrupo) delete catsPorGrupo[g];
           fPlat.value = "";
           fTexto.value = "";
           aplicar();
-        });
+        };
+        document.getElementById("f-limpiar").addEventListener("click", limpiar);
+
+        // Pestañas del listado: Resultado / Posible interés. Al cambiar, la
+        // barra lateral deja solo las categorías y plataformas de esa pestaña
+        const subpestanas = [...document.querySelectorAll(".subpestana")];
+        const irGrupo = (g) => {
+          if (!document.getElementById("grupo-" + g)) return;
+          // guarda las categorías desmarcadas de la pestaña que se deja
+          catsPorGrupo[grupoActivo] = fCats
+            .filter((x) => !x.checked && !x.closest("label").hidden)
+            .map((x) => x.value);
+          grupoActivo = g;
+          subpestanas.forEach((b) => {
+            const activa = b.dataset.grupo === g;
+            b.classList.toggle("activa", activa);
+            b.setAttribute("aria-selected", String(activa));
+          });
+          gruposEl.forEach((el) => (el.hidden = el.dataset.grupo !== g));
+          const presentes = catsDeGrupo(g);
+          const desmarcadas = catsPorGrupo[g] ?? [];
+          fCats.forEach((x) => {
+            x.closest("label").hidden = !presentes.has(x.value);
+            x.checked = !desmarcadas.includes(x.value);
+          });
+          const plats = new Set(filasGrupo(g).map((f) => f.dataset.plat));
+          const elegida = fPlat.value;
+          fPlat.replaceChildren(
+            ...opcionesPlat.filter((o) => !o.value || plats.has(o.value)),
+          );
+          fPlat.value = plats.has(elegida) ? elegida : "";
+          aplicar();
+        };
+        subpestanas.forEach((b) =>
+          b.addEventListener("click", () => {
+            cerrarTodas();
+            irGrupo(b.dataset.grupo);
+            history.replaceState(
+              null,
+              "",
+              b.dataset.grupo === "revisar" ? "#posible-interes" : "#resultado",
+            );
+          }),
+        );
 
         // Pestañas de la barra lateral
         const irPestana = (nombre) => {
@@ -2311,19 +2451,34 @@ const datosA = [
           botonMenu.setAttribute("aria-expanded", String(abiertoMenu));
         });
 
-        aplicar();
-        // #expediente en la URL: abre esa fila
-        const ancla = decodeURIComponent(location.hash.slice(1));
-        const objetivo = ancla && document.getElementById(ancla);
-        if (document.getElementById("pestana-" + ancla)) irPestana(ancla);
-        else if (objetivo && objetivo.closest(".pestana"))
-          // fila o sección dentro de una pestaña (p. ej. #posible-interes)
-          irPestana(objetivo.closest(".pestana").id.replace("pestana-", ""));
-        else irPestana("inicio");
-        if (objetivo && objetivo.classList.contains("fila"))
-          abrir(objetivo, true);
-        else if (objetivo && objetivo.closest(".pestana"))
-          objetivo.scrollIntoView({ block: "start" });
+        irGrupo("listado");
+        // Ancla en la URL (al cargar y al seguir un enlace interno):
+        // #pestaña, #posible-interes o #expediente (abre esa ficha)
+        const seguirAncla = (alCargar) => {
+          const ancla = decodeURIComponent(location.hash.slice(1));
+          const objetivo = ancla && document.getElementById(ancla);
+          if (document.getElementById("pestana-" + ancla)) irPestana(ancla);
+          else if (objetivo && objetivo.closest(".pestana"))
+            // fila o sección dentro de una pestaña (p. ej. #posible-interes)
+            irPestana(objetivo.closest(".pestana").id.replace("pestana-", ""));
+          else if (alCargar) irPestana("inicio");
+          else return;
+          const grupo = objetivo && objetivo.closest(".grupo");
+          if (grupo && grupo.dataset.grupo !== grupoActivo)
+            irGrupo(grupo.dataset.grupo);
+          if (objetivo && objetivo.classList.contains("fila")) {
+            if (objetivo.classList.contains("oculto")) limpiar();
+            abrir(objetivo, true);
+          } else if (grupo)
+            // #posible-interes: a la altura de las pestañas del listado
+            document
+              .querySelector(".subpestanas")
+              .scrollIntoView({ block: "start" });
+          else if (objetivo && objetivo.closest(".pestana"))
+            objetivo.scrollIntoView({ block: "start" });
+        };
+        seguirAncla(true);
+        window.addEventListener("hashchange", () => seguirAncla(false));
       })();
     </script>
   </body>
