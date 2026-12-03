@@ -76,6 +76,7 @@ DIR_EXTRACCIONES = DIR_DATOS / "extracciones"  # <expediente>.json de la IA
 JSON_VERIFICACION = DIR_DATOS / "verificacion.json"  # avisos y cierre calculado por licitación
 JSON_RESULTADOS = DIR_DATOS / "resultados.json"  # salida final para el panel
 CSV_DESCARGA_DIA = DIR_DATOS / "licitaciones_dia.csv"  # las vigentes del día, descargable desde el panel
+CSV_DESCARGA_EXCLUIDAS = DIR_DATOS / "excluidas_plazo_dia.csv"  # las excluidas por plazo vencido, descargable
 CSV_CONSUMO_IA = DIR_DATOS / "consumo_ia.csv"  # registro acumulado de llamadas a la IA
 
 # Consultas manuales al buscador oficial de la PLACSP: fecha de publicación =

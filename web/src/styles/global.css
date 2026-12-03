@@ -120,7 +120,7 @@ body.en-inicio .principal { max-width: none; padding: 0; }
 #pestana-inicio .cobertura-linea a { margin: 0; }
 #pestana-inicio .cobertura-datos b { color: #fff; }
 #pestana-inicio .etq-campo { color: rgba(232,237,243,.55); }
-#pestana-inicio .enlace-calidad, #pestana-inicio .enlace-descarga { color: #8cc4ff; }
+#pestana-inicio .enlace-comprueba, #pestana-inicio .enlace-descarga { color: #8cc4ff; }
 @media (max-width: 860px) {
   #pestana-inicio:not([hidden]) { grid-template-columns: 1fr; }
   #pestana-inicio > .cobertura-linea { grid-row: auto; }
@@ -178,8 +178,8 @@ body.en-inicio .app { padding-inline: 0; }
   content: "i"; flex: none; display: grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-top: 0.1rem;
   border-radius: 50%; background: var(--marca-claro); color: var(--marca); font-weight: 700; font-size: 0.75rem; font-style: italic;
 }
-.enlace-calidad { margin-left: 0.35rem; font-weight: 600; white-space: nowrap; text-decoration: none; }
-.enlace-calidad:hover { text-decoration: underline; }
+.enlace-comprueba { margin-left: 0.35rem; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.enlace-comprueba:hover { text-decoration: underline; }
 
 /* Tabla */
 .tabla-scroll { overflow-x: auto; }
@@ -373,11 +373,11 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); }
 .enlace-descarga::before { content: "↓ "; }
 .enlace-descarga:hover { text-decoration: underline; }
 
-/* Calidad */
+/* Cómo se comprueba */
 h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
-.calidad-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.comprueba-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem 1.15rem; box-shadow: var(--sombra); margin-bottom: 1rem; }
-.calidad-grid .tarjeta { margin-bottom: 0; }
+.comprueba-grid .tarjeta { margin-bottom: 0; }
 .tarjeta p { font-size: 0.9rem; margin: 0 0 0.6rem; }
 .nota { color: var(--suave); font-size: 0.85rem !important; }
 .embudo-pasos { list-style: none; margin: 0; padding: 0; }
@@ -396,7 +396,7 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
 .cob-barra span { display: block; height: 100%; background: var(--marca); border-radius: 5px; }
 .cob-n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 @media (max-width: 900px) {
-  .calidad-grid { grid-template-columns: 1fr; }
+  .comprueba-grid { grid-template-columns: 1fr; }
   .cobertura-linea { margin-top: 0; }
 }
 
@@ -560,3 +560,26 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
   .cruce-fila { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 1rem; }
   .cruce-motivo { grid-column: 1 / -1; }
 }
+
+/* Cómo se comprueba: excluidas por plazo vencido */
+.excluidas { scroll-margin-top: calc(var(--barra) + 1rem); }
+.excl-texto { max-width: 85ch; line-height: 1.6; }
+.excl-texto code { font: 0.85em ui-monospace, Menlo, monospace; background: #eef1f4; padding: 0.05rem 0.35rem; border-radius: 4px; }
+.excl-tablas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0.9rem 0 1rem; max-width: 900px; align-items: start; }
+.excl-tablas .consultas { margin: 0; width: 100%; }
+.excl-ejemplo { background: var(--aviso-fondo); border: 1px solid #f0dfb5; border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 0.9rem; max-width: 900px; }
+.excl-ejemplo .etq-campo { color: var(--aviso); }
+.excl-ejemplo p { margin: 0.2rem 0 0; }
+.excl-sinplazo { max-width: 900px; }
+.excl-sinplazo .chip { margin: 0 0.2rem 0 0; }
+.excl-lista { margin: 0.4rem 0 0.8rem; border: 1px solid var(--borde); border-radius: 10px; background: #fafbfc; }
+.excl-lista > summary { cursor: pointer; padding: 0.6rem 0.9rem; font-weight: 600; font-size: 0.9rem; color: var(--marca); }
+.excl-lista[open] > summary { border-bottom: 1px solid var(--borde); }
+.excl-lista .tabla-scroll { max-height: 520px; overflow: auto; }
+.excl-lista .consultas { margin: 0; border: 0; width: 100%; }
+.excl-lista thead th { position: sticky; top: 0; z-index: 1; }
+.excl-fecha, .excl-exp { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.excl-exp { font: 0.78rem ui-monospace, Menlo, monospace; color: var(--suave); }
+.excl-lista td a { color: var(--texto); text-decoration: none; }
+.excl-lista td a:hover { color: var(--marca); text-decoration: underline; }
+@media (max-width: 760px) { .excl-tablas { grid-template-columns: minmax(0, 1fr); } }

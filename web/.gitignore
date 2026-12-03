@@ -3,3 +3,4 @@ dist/
 .astro/
 public/evidencias/
 public/licitaciones_dia.csv
+public/excluidas_plazo_dia.csv

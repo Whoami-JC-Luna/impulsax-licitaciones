@@ -25,6 +25,7 @@ embudo y coste de IA acumulado.
 import csv
 import json
 import logging
+import statistics
 from collections import Counter
 from datetime import datetime
 from decimal import Decimal
@@ -132,26 +133,44 @@ def cobertura(vigentes: list[dict[str, str]]) -> dict:
     }
 
 
-def guardar_descarga(vigentes: list[dict[str, str]]) -> Path:
-    """CSV descargable desde el panel con las licitaciones vigentes del día.
-    UTF-8 con BOM para que Excel lo abra con las tildes bien."""
-    destino = config.CSV_DESCARGA_DIA
+def _escribir_csv(destino: Path, filas: list[dict], columnas: list[str]) -> Path:
+    """CSV descargable desde el panel. UTF-8 con BOM para que Excel lo abra
+    con las tildes bien."""
     temporal = destino.with_name(destino.name + ".part")
-    filas = sorted(vigentes, key=lambda f: (_plataforma(f), f["expediente"]))
     with temporal.open("w", encoding="utf-8-sig", newline="") as fh:
-        escritor = csv.DictWriter(fh, fieldnames=COLUMNAS_DESCARGA)
+        escritor = csv.DictWriter(fh, fieldnames=columnas, extrasaction="ignore")
         escritor.writeheader()
-        for f in filas:
-            escritor.writerow({**{k: f[k] for k in COLUMNAS_DESCARGA if k in f}, "plataforma": _plataforma(f)})
+        escritor.writerows(filas)
     temporal.replace(destino)
     return destino
 
 
-def excluidas_plazo(filas: list[dict[str, str]], revisiones: dict) -> dict:
-    """Bloque de Calidad: licitaciones excluidas por plazo vencido antes del día
-    objetivo. Las que ya estaban clasificadas como sí/dudosa (p. ej. 1952 y
-    10/2026) conservan su etiqueta y los datos de pliego extraídos."""
+def guardar_descarga(vigentes: list[dict[str, str]]) -> Path:
+    """CSV con las licitaciones vigentes del día."""
+    filas = sorted(vigentes, key=lambda f: (_plataforma(f), f["expediente"]))
+    return _escribir_csv(config.CSV_DESCARGA_DIA,
+                         [{**f, "plataforma": _plataforma(f)} for f in filas], COLUMNAS_DESCARGA)
+
+
+COLUMNAS_EXCLUIDAS = ["expediente", "titulo", "organo", "plataforma", "fuente", "estado", "plazo_feed",
+                      "dias_vencido", "importe_sin_iva", "primera_publicacion", "enlace"]
+
+
+def guardar_excluidas(lista: list[dict]) -> Path:
+    """CSV con las excluidas por plazo vencido, por plataforma y plazo."""
+    filas = sorted(lista, key=lambda i: (i["plataforma"], i["plazo_feed"], i["expediente"]))
+    return _escribir_csv(config.CSV_DESCARGA_EXCLUIDAS, filas, COLUMNAS_EXCLUIDAS)
+
+
+def excluidas_plazo(filas: list[dict[str, str]], revisiones: dict,
+                    vigentes: list[dict[str, str]], candidatas: list[dict[str, str]]) -> dict:
+    """Bloque de «Cómo se comprueba»: licitaciones excluidas por plazo vencido
+    antes del día objetivo, con su desglose. Las que ya estaban clasificadas
+    como sí/dudosa (p. ej. 1952 y 10/2026) conservan su etiqueta y los datos de
+    pliego extraídos. Incluye también las vigentes sin plazo en el feed, que no
+    se excluyen: se marcan."""
     manual = {f["id"]: f["etiqueta"] for f in _leer(config.CSV_REFERENCIA)}
+    ids_candidatas = {f["id"] for f in candidatas}
     lista = []
     for f in sorted(filas, key=lambda f: (f["cierre"], f["expediente"])):
         etiqueta = manual.get(f["id"])
@@ -161,6 +180,9 @@ def excluidas_plazo(filas: list[dict[str, str]], revisiones: dict) -> dict:
             "estado": f["estado"], "plazo_feed": f["cierre"], "motivo": f["motivo_exclusion"],
             "importe_sin_iva": _num(f["importe_sin_iva"]), "primera_publicacion": f["primera_publicacion"],
             "anuncios_dia": f["anuncios_dia"], "enlace": f["enlace"],
+            # días entre el fin del plazo y el día objetivo (00:00)
+            "dias_vencido": (config.FECHA_OBJETIVO - datetime.fromisoformat(f["cierre"]).date()).days
+                            if f["cierre"] else None,
             "etiqueta": etiqueta,  # solo si llegó a clasificarse antes de la regla
         }
         if etiqueta in ("si", "dudosa"):
@@ -176,7 +198,23 @@ def excluidas_plazo(filas: list[dict[str, str]], revisiones: dict) -> dict:
         "por_origen": dict(Counter(f["fuente"] for f in filas)),
         "por_estado": dict(Counter(f["estado"] for f in filas)),
         "por_origen_estado": {f"{o} · {e}": n for (o, e), n in Counter((f["fuente"], f["estado"]) for f in filas).most_common()},
+        "por_origen_plataforma": [
+            {"origen": o, "plataforma": p, "n": n}
+            for (o, p), n in Counter((i["fuente"], i["plataforma"]) for i in lista).most_common()
+        ],
+        "republicadas": sum(f.get("republicada") == "True" for f in filas),
+        "dias_vencido": {
+            "min": min(dias), "mediana": statistics.median(dias), "max": max(dias),
+        } if (dias := [i["dias_vencido"] for i in lista if i["dias_vencido"] is not None]) else None,
+        "antes_clasificadas": {i["expediente"]: i["etiqueta"] for i in lista if i["etiqueta"]},
         "antes_en_resultado": [i["expediente"] for i in lista if i["etiqueta"] in ("si", "dudosa")],
+        # Vigentes sin plazo en el feed: no se excluyen, se marcan (nota_plazo)
+        "sin_plazo": [
+            {"expediente": f["expediente"], "titulo": f["titulo"], "plataforma": _plataforma(f),
+             "estado": f["estado"], "nota": f["nota_plazo"], "candidata": f["id"] in ids_candidatas}
+            for f in vigentes if f.get("nota_plazo")
+        ],
+        "descarga_csv": {"fichero": config.CSV_DESCARGA_EXCLUIDAS.name, "filas": len(lista)},
         "lista": lista,
     }
 
@@ -300,7 +338,7 @@ def main() -> int:
                 {"fecha_hora": fh, "total": n, "filtro": "Publicada · importe hasta 70.000,00 €"}
                 for fh, n in config.BUSCADOR_CONSULTAS_HASTA_70K
             ],
-            "excluidas_plazo": excluidas_plazo(excluidas, revisiones),
+            "excluidas_plazo": excluidas_plazo(excluidas, revisiones, vigentes, candidatas),
         },
         "cobertura": cobertura(vigentes),
         "descarga_csv": {"fichero": config.CSV_DESCARGA_DIA.name, "filas": len(vigentes)},
@@ -313,6 +351,7 @@ def main() -> int:
     }
 
     guardar_descarga(vigentes)
+    guardar_excluidas(datos["calidad"]["excluidas_plazo"]["lista"])
     destino = config.JSON_RESULTADOS
     temporal = destino.with_name(destino.name + ".part")
     temporal.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")

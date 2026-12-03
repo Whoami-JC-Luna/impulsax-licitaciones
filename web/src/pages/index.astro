@@ -212,6 +212,42 @@ const autonomicas = cob
   : [];
 const sinPlacsp = cob ? cob.total - (cob.por_plataforma.PLACSP ?? 0) : null;
 
+// «Cómo se comprueba»: excluidas por plazo vencido (motor.exportacion)
+const exc = datos.calidad?.excluidas_plazo ?? null;
+const ESTADO_NOMBRE: Record<string, string> = {
+  PUB: "Publicada",
+  EV: "En evaluación",
+  ADJ: "Adjudicada",
+  RES: "Resuelta",
+  ANUL: "Anulada",
+  PRE: "Anuncio previo",
+};
+const excAgregadas = exc?.por_origen?.Agregadas ?? 0;
+const excEuskadi =
+  exc?.por_origen_plataforma?.find((x: any) => x.plataforma === "Euskadi")?.n ?? 0;
+const excPorEstado = exc
+  ? Object.entries(exc.por_estado as Record<string, number>)
+      .sort((a, b) => b[1] - a[1])
+      .map(([e, total]) => ({
+        e,
+        total,
+        agregadas: exc.por_origen_estado?.[`Agregadas · ${e}`] ?? 0,
+        placsp: exc.por_origen_estado?.[`PLACSP · ${e}`] ?? 0,
+      }))
+  : [];
+const excDe = (exp: string) => exc?.lista?.find((x: any) => x.expediente === exp);
+const ej1952 = excDe("1952");
+const ej10 = excDe("10/2026");
+const diaHora = (s: string) => {
+  const d = new Date(s.replace(" ", "T"));
+  return {
+    dia: d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }),
+    hora: d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
+  };
+};
+const sinPlazo = exc?.sin_plazo ?? [];
+const sinPlazoPlat = [...new Set(sinPlazo.map((x: any) => x.plataforma))];
+
 // Pestaña «Scraping Cataluña»: resultado del spider y del contraste con el feed
 // (~/My-Repos/scraping-cataluna-licitaciones: cataluna.csv y
 // comparar_cataluna.py, ejecutados el 01/12/2026 frente a las publicadas del
@@ -281,8 +317,8 @@ const datosA = [
           <button class="nav-item" data-pestana="como">
             Cómo funciona
           </button>
-          <button class="nav-item" data-pestana="calidad">
-            Calidad
+          <button class="nav-item" data-pestana="comprueba">
+            Cómo se comprueba
           </button>
           <button class="nav-item" data-pestana="cataluna">
             Scraping Cataluña
@@ -355,11 +391,11 @@ const datosA = [
                 actual, por eso su total baja con los días; este resultado no
                 cambia.{datosA && <> Datos a {datosA}.</>}
                 <a
-                  href="#calidad"
-                  class="enlace-calidad"
-                  data-ir-pestana="calidad"
+                  href="#comprueba"
+                  class="enlace-comprueba"
+                  data-ir-pestana="comprueba"
                 >
-                  Ver validación →
+                  Ver cómo se comprueba →
                 </a>
               </p>
               <p class="hero-sub">
@@ -417,9 +453,9 @@ const datosA = [
                 ))}
               </span>
               <a
-                href="#calidad"
-                class="enlace-calidad"
-                data-ir-pestana="calidad"
+                href="#comprueba"
+                class="enlace-comprueba"
+                data-ir-pestana="comprueba"
               >
                 Ver cobertura →
               </a>
@@ -1327,16 +1363,16 @@ const datosA = [
             </ul>
           </section>
         </section>
-        <section class="pestana" id="pestana-calidad" hidden>
+        <section class="pestana" id="pestana-comprueba" hidden>
           <header class="cab">
-            <h1>Calidad</h1>
+            <h1>Cómo se comprueba</h1>
             <p class="muted">
               Cómo se llega a las {emb.resultado} licitaciones del resultado y
               con qué se ha contrastado.
             </p>
           </header>
 
-          <div class="calidad-grid">
+          <div class="comprueba-grid">
             <section class="tarjeta">
               <h2>Embudo</h2>
               <ol class="embudo-pasos">
@@ -1357,7 +1393,8 @@ const datosA = [
                       con el plazo de presentación abierto ese día
                       <small>
                         Se excluyen {n(emb.plazo_vencido)} cuyo plazo terminó
-                        antes del {fechaObjetivoCorta}.
+                        antes del {fechaObjetivoCorta}.{" "}
+                        {exc && <a href="#excluidas-plazo">Ver cuáles ↓</a>}
                       </small>
                     </div>
                   </li>
@@ -1449,6 +1486,161 @@ const datosA = [
               </section>
             )}
           </div>
+
+          {exc && (
+            <section class="tarjeta excluidas" id="excluidas-plazo">
+              <h2>Excluidas por plazo vencido ({n(exc.total)})</h2>
+              <p class="excl-texto">
+                Tienen un anuncio de licitación publicado el {fechaDiaMes}, pero
+                su plazo de presentación (<code>TenderSubmissionDeadlinePeriod</code>
+                en el feed) terminó
+                antes de ese día: ya no se podía presentar oferta.{" "}
+                {n(excAgregadas)} llegan por la agregación autonómica,{" "}
+                {n(excEuskadi)} de ellas de Euskadi, que vuelve a etiquetar como
+                anuncio de licitación publicaciones posteriores al cierre.{" "}
+                {n(exc.republicadas)} son republicadas, con un primer anuncio
+                anterior al {fechaDiaMes}.
+                {exc.dias_vencido && (
+                  <>
+                    {" "}
+                    El plazo había vencido entre {exc.dias_vencido.min} y{" "}
+                    {exc.dias_vencido.max} días antes (mediana,{" "}
+                    {n(exc.dias_vencido.mediana)}).
+                  </>
+                )}
+              </p>
+
+              <div class="excl-tablas">
+                <table class="consultas">
+                  <thead>
+                    <tr>
+                      <th>Origen</th>
+                      <th>Plataforma</th>
+                      <th class="num">Licitaciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {exc.por_origen_plataforma.map((x: any) => (
+                      <tr>
+                        <td>{x.origen}</td>
+                        <td>{x.plataforma}</td>
+                        <td class="num">{n(x.n)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <table class="consultas">
+                  <thead>
+                    <tr>
+                      <th>Estado</th>
+                      <th class="num">Total</th>
+                      <th class="num">Agregadas</th>
+                      <th class="num">PLACSP</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {excPorEstado.map((x) => (
+                      <tr>
+                        <td>{ESTADO_NOMBRE[x.e] ?? x.e}</td>
+                        <td class="num"><b>{n(x.total)}</b></td>
+                        <td class="num">{n(x.agregadas)}</td>
+                        <td class="num">{n(x.placsp)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {ej1952 && (
+                <div class="excl-ejemplo">
+                  <span class="etq-campo">Ejemplo</span>
+                  <p>
+                    <strong>1952</strong> · Mantenimiento, evolutivos y soporte
+                    de Microsoft Dynamics 365 Business Central (IHOBE,
+                    Euskadi), {eur0(ej1952.importe_sin_iva)} sin IVA. El plazo
+                    terminó el {diaHora(ej1952.plazo_feed).dia} a las{" "}
+                    {diaHora(ej1952.plazo_feed).hora} y el {fechaDiaMes} se
+                    volvió a publicar ya en evaluación. Sin esta regla habría
+                    entrado en el resultado como «sí».
+                    {ej10 && (
+                      <>
+                        {" "}
+                        Lo mismo pasaba con 10/2026, las licencias de Autodesk
+                        de Donostia, con plazo hasta el{" "}
+                        {diaHora(ej10.plazo_feed).dia}.
+                      </>
+                    )}
+                  </p>
+                </div>
+              )}
+
+              {sinPlazo.length > 0 && (
+                <p class="excl-sinplazo">
+                  <span class="chip pend">Sin plazo en el feed</span>{" "}
+                  <strong>{sinPlazo.length}</strong> licitaciones vigentes no
+                  traen plazo en el feed
+                  {sinPlazoPlat.length === 1
+                    ? `, todas de ${sinPlazoPlat[0]}`
+                    : ` (${sinPlazoPlat.join(", ")})`}
+                  . No se excluyen: se marcan como «sin plazo en el feed».
+                  {sinPlazo.every((x: any) => !x.candidata) &&
+                    " Ninguna es de web, software o IA."}
+                </p>
+              )}
+
+              <details class="excl-lista">
+                <summary>
+                  Ver las {n(exc.total)} excluidas (plazo, expediente, título,
+                  plataforma y estado)
+                </summary>
+                <div class="tabla-scroll">
+                  <table class="consultas">
+                    <thead>
+                      <tr>
+                        <th>Plazo del feed</th>
+                        <th class="num">Días vencido</th>
+                        <th>Expediente</th>
+                        <th>Título</th>
+                        <th>Plataforma</th>
+                        <th>Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {exc.lista.map((x: any) => (
+                        <tr>
+                          <td class="excl-fecha">
+                            {x.plazo_feed
+                              ? `${diaHora(x.plazo_feed).dia}/${x.plazo_feed.slice(0, 4)} ${diaHora(x.plazo_feed).hora}`
+                              : "—"}
+                          </td>
+                          <td class="num">{x.dias_vencido ?? "—"}</td>
+                          <td class="excl-exp">{x.expediente}</td>
+                          <td>
+                            <a href={x.enlace} target="_blank" rel="noopener">
+                              {x.titulo}
+                            </a>
+                          </td>
+                          <td>{x.plataforma}</td>
+                          <td>{ESTADO_NOMBRE[x.estado] ?? x.estado}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+              {exc.descarga_csv && (
+                <p>
+                  <a
+                    class="enlace-descarga"
+                    href={exc.descarga_csv.fichero}
+                    download
+                  >
+                    Descargar las {n(exc.descarga_csv.filas)} excluidas (CSV)
+                  </a>
+                </p>
+              )}
+            </section>
+          )}
 
           {cob && (
             <section class="tarjeta">
