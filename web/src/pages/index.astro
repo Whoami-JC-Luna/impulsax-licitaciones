@@ -216,7 +216,8 @@ const sinPlacsp = cob ? cob.total - (cob.por_plataforma.PLACSP ?? 0) : null;
 // (~/My-Repos/scraping-cataluna-licitaciones: cataluna.csv y
 // comparar_cataluna.py, ejecutados el 01/12/2026 frente a las publicadas del
 // feed ese día). Datos fijos: es una validación puntual, no se regenera.
-const CAT_SCRAPING = { total: 91, paginas: 5, segundos: 6, feed: 89, ambos: 82 };
+// pausa: DOWNLOAD_DELAY = 1 en cataluna/settings.py (Crawl-delay: 1 del robots.txt)
+const CAT_SCRAPING = { total: 91, paginas: 5, pausa: 1, feed: 89, ambos: 82 };
 const FASE_CAT: Record<string, string> = {
   ADJUDICACIO: "Adjudicación",
   AVALUACIO: "Evaluación",
@@ -1640,7 +1641,7 @@ const datosA = [
             <div class="scr-cifras">
               <div><b>{CAT_SCRAPING.total}</b><span>licitaciones</span></div>
               <div><b>{CAT_SCRAPING.paginas}</b><span>páginas</span></div>
-              <div><b>~{CAT_SCRAPING.segundos} s</b><span>en total</span></div>
+              <div><b>{CAT_SCRAPING.pausa} s</b><span>entre peticiones</span></div>
             </div>
 
             <div class="contraste">
