@@ -399,3 +399,93 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
   .calidad-grid { grid-template-columns: 1fr; }
   .cobertura-linea { margin-top: 0; }
 }
+
+/* ===== Cómo funciona ===== */
+#pestana-como { --ia: #5a3aa3; --ia-fondo: #efe9fb; --ia-borde: #d9ccf5; }
+.como-cab { padding: 1.2rem 0 2rem; }
+.como-etq { font: 0.74rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--marca); }
+.como-cab h1 { margin-top: 0.6rem; font-size: clamp(1.8rem, 3.4vw, 2.8rem); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; max-width: 22ch; }
+.como-bloque { margin-bottom: 3rem; }
+.como-titulo { display: flex; align-items: baseline; gap: 0.9rem; margin-bottom: 1.2rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--borde); }
+.como-num { font: 600 0.85rem ui-monospace, Menlo, monospace; color: var(--marca); }
+.como-titulo h2 { margin: 0; font-size: 1.45rem; font-weight: 600; letter-spacing: -0.01em; }
+.como-lead { font-size: 1.1rem; margin: 0 0 1.4rem; color: var(--suave); }
+.como-lead strong { color: var(--texto); }
+.como-code { font: 0.85em ui-monospace, Menlo, monospace; background: #18212c; color: #ffb4a8; padding: 0.1rem 0.45rem; border-radius: 5px; white-space: nowrap; }
+
+/* Camino: línea de tiempo A–D */
+.camino { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.camino > li { position: relative; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 1.1rem; padding-bottom: 1.6rem; }
+.camino > li:not(:last-child)::before { content: ""; position: absolute; left: 1.3rem; top: 2.6rem; bottom: 0; width: 2px; background: linear-gradient(var(--marca), var(--borde)); transform: translateX(-1px); }
+.camino-paso { width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--marca); color: #fff; font-weight: 700; box-shadow: 0 0 0 5px var(--marca-claro); }
+.camino h3 { font-size: 1.05rem; margin: 0.45rem 0 0.35rem; }
+.camino p { margin: 0 0 0.6rem; max-width: 75ch; color: #2c3743; }
+.camino-dato { color: var(--suave) !important; font-size: 0.92rem; }
+.feeds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.75rem; margin: 0.3rem 0 0.8rem; max-width: 900px; }
+.feed { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 0.8rem 1rem; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 0.3rem; }
+.feed-t { font: 0.7rem ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.08em; color: var(--marca); }
+.feed b { font-size: 0.95rem; }
+.feed-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.feed-chips .chip { margin: 0; }
+.fallos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.5rem; max-width: 900px; }
+.fallos li { background: var(--peligro-fondo); color: var(--peligro); border-radius: 8px; padding: 0.55rem 0.8rem 0.55rem 2rem; font-size: 0.88rem; font-weight: 500; position: relative; }
+.fallos li::before { content: "!"; position: absolute; left: 0.7rem; top: 0.55rem; width: 0.95rem; height: 0.95rem; border-radius: 50%; background: var(--peligro); color: #fff; font-size: 0.68rem; font-weight: 700; display: grid; place-items: center; }
+.cualidades { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cualidades li { background: var(--ok-fondo); color: var(--ok); border-radius: 999px; padding: 0.3rem 0.9rem 0.3rem 0.75rem; font-size: 0.88rem; font-weight: 600; }
+.cualidades li::before { content: "✓ "; }
+
+/* Flujo: fuentes → … → web */
+.flujo { list-style: none; margin: 0 0 0.6rem; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0; }
+.flujo li { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.9rem; background: var(--panel); border: 1px solid var(--borde); border-radius: 999px; font-size: 0.88rem; font-weight: 600; box-shadow: var(--sombra); }
+.flujo li:not(:last-child) { margin-right: 1.6rem; }
+.flujo li:not(:last-child)::after { content: "→"; position: absolute; right: -1.25rem; color: var(--tenue); font-weight: 400; }
+.flujo li.con-ia { background: var(--ia-fondo); border-color: var(--ia-borde); color: var(--ia); }
+.flujo li:last-child { background: var(--marca); border-color: var(--marca); color: #fff; }
+.ia-marca { display: inline-block; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--ia); color: #fff; }
+.flujo-leyenda { font-size: 0.85rem; color: var(--suave); margin: 0 0 1.6rem; }
+
+/* Pasos: tarjetas */
+.pasos { list-style: none; margin: 0 0 2.2rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+.paso { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 1rem 1.1rem 0.9rem; box-shadow: var(--sombra); display: flex; flex-direction: column; border-top: 3px solid var(--borde); transition: transform .15s, box-shadow .15s; }
+.paso:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(16,24,40,.08); }
+.paso.con-ia { border-top-color: var(--ia); background: linear-gradient(180deg, #faf8ff, var(--panel) 60%); }
+.paso-cab { display: flex; align-items: baseline; gap: 0.6rem; margin-bottom: 0.45rem; }
+.paso-n { font: 600 0.78rem ui-monospace, Menlo, monospace; color: var(--tenue); }
+.paso h3 { font-size: 1rem; margin: 0; }
+.paso-ia { margin-left: auto; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.12rem 0.5rem; border-radius: 999px; white-space: nowrap; }
+.paso-ia.si { background: var(--ia); color: #fff; }
+.paso-ia.no { background: #eef1f4; color: var(--suave); }
+.paso p { margin: 0 0 0.8rem; font-size: 0.9rem; line-height: 1.5; color: #2c3743; flex: 1; }
+.paso-mod { align-self: flex-start; font: 0.74rem ui-monospace, Menlo, monospace; color: var(--suave); background: #f4f6f9; padding: 0.1rem 0.45rem; border-radius: 4px; }
+
+/* Embudo: bloques que se estrechan por etapa (diagrama, no a escala) */
+.embudo-como { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 1.4rem 1.5rem 1.6rem; box-shadow: var(--sombra); }
+.embudo-como h3 { font-size: 1rem; margin: 0 0 1rem; }
+.embudo-como ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; justify-items: center; }
+.embudo-como li { width: calc(100% - var(--i) * 13%); display: flex; align-items: baseline; justify-content: center; gap: 0.6rem; padding: 0.65rem 1rem; border-radius: 8px; color: #fff; background: color-mix(in srgb, var(--marca) calc(100% - var(--i) * 12%), #0b1f33); box-sizing: border-box; }
+.embudo-como b { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.embudo-como li > span, .embudo-mitad > span { font-size: 0.9rem; opacity: 0.9; }
+.embudo-como .embudo-final { background: none; padding: 0; gap: 6px; align-items: stretch; }
+.embudo-mitad { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 0.5rem; padding: 0.65rem 0.8rem; border-radius: 8px; }
+.embudo-mitad.resultado { flex: 2.2; background: var(--ok); }
+.embudo-mitad.revisar { background: var(--aviso-fondo); color: var(--aviso); border: 1px dashed #e2c27a; }
+
+/* Principios: franja oscura */
+.principios { margin: 0 calc(-1 * var(--margen)) -2.5rem; padding: 2.6rem var(--margen) 3rem; background: radial-gradient(120% 140% at 0% 0%, #13233a 0%, #070b13 60%); color: #e8edf3; }
+.principios h2 { font-size: 1.45rem; font-weight: 300; letter-spacing: -0.01em; margin-bottom: 1.4rem; color: #fff; }
+.principios ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.principios li { padding: 1.3rem 1.3rem 1.2rem; border-radius: 14px; border: 1px solid rgba(255,255,255,.13); background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); }
+.principios svg { width: 30px; height: 30px; fill: none; stroke: #8cc4ff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 0.9rem; }
+.principios p { margin: 0; font-size: 0.95rem; line-height: 1.5; color: rgba(232,237,243,.75); }
+.principios strong { color: #fff; font-weight: 600; }
+
+@media (max-width: 1100px) {
+  .pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .principios ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .pasos, .principios ul, .feeds { grid-template-columns: minmax(0, 1fr); }
+  .camino > li { gap: 0.8rem; }
+  .embudo-como li { width: 100%; }
+  .principios { margin: 0 -1rem -1rem; padding: 2rem 1rem; }
+}

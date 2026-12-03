@@ -171,6 +171,47 @@ const fechaObjetivoCorta = new Date(datos.fecha).toLocaleDateString("es-ES", {
   month: "2-digit",
   year: "numeric",
 });
+// Pestaña «Cómo funciona»: los pasos del sistema (motor/), en orden
+const fechaDiaMes = new Date(datos.fecha).toLocaleDateString("es-ES", {
+  day: "2-digit",
+  month: "2-digit",
+});
+const PASOS = [
+  { nombre: "Fuentes", modulo: "fuentes", ia: false,
+    texto: "Descarga los dos feeds. Solo lo nuevo desde la última ejecución." },
+  { nombre: "Parseo", modulo: "parseo", ia: false,
+    texto: `Una versión por licitación (la más reciente). Se queda con las que tienen anuncio de licitación o de pliegos del ${fechaDiaMes}, salvo anuladas o con el plazo ya vencido ese día.` },
+  { nombre: "Filtrado", modulo: "filtrado", ia: false,
+    texto: "CPV de software/TI o palabras clave, y menos de 70.000 € sin IVA." },
+  { nombre: "Clasificación", modulo: "clasificacion", ia: true,
+    texto: "¿Está relacionada con web, software o IA? La IA propone y una persona confirma la categoría." },
+  { nombre: "Pliegos", modulo: "pliegos", ia: false,
+    texto: "Descarga PCAP, PPT y anexos desde los enlaces del feed, comprobando el robots.txt de cada servidor." },
+  { nombre: "Recorte", modulo: "recorte", ia: false,
+    texto: "Se queda con las secciones útiles del pliego (objeto, importes, criterios, plazo): reduce el texto a la mitad." },
+  { nombre: "Extracción", modulo: "extraccion", ia: true,
+    texto: "Saca los 4 bloques citando la página de origen." },
+  { nombre: "Verificación", modulo: "verificacion", ia: false,
+    texto: "Contrasta lo extraído con el pliego y el feed y marca lo dudoso para revisión humana." },
+  { nombre: "Exportación y web", modulo: "exportacion", ia: false,
+    texto: "Genera el JSON y esta página." },
+];
+const FLUJO = [
+  ...PASOS.slice(0, -1).map((p) => ({ nombre: p.nombre, ia: p.ia })),
+  { nombre: "Exportación", ia: false },
+  { nombre: "Web", ia: false },
+];
+const EMBUDO_COMO = [
+  { n: emb.publicadas, txt: "publicadas" },
+  { n: emb.vigentes, txt: "con el plazo abierto" },
+  { n: emb.candidatas, txt: "candidatas" },
+  { n: emb.relacionadas, txt: "relacionadas" },
+].filter((x) => x.n != null);
+const autonomicas = cob
+  ? Object.keys(cob.por_plataforma).filter((p) => p !== "PLACSP")
+  : [];
+const sinPlacsp = cob ? cob.total - (cob.por_plataforma.PLACSP ?? 0) : null;
+
 const datosA = [
   fd.placsp && `${fechaCorta(fd.placsp)} (PLACSP)`,
   fd.agregadas && `${fechaCorta(fd.agregadas)} (plataformas autonómicas)`,
@@ -1060,8 +1101,199 @@ const datosA = [
         </section>
 
         <section class="pestana" id="pestana-como" hidden>
-          <h1>Cómo funciona</h1>
-          <p class="muted">En preparación.</p>
+          <header class="como-cab">
+            <span class="como-etq">[ Cómo funciona ]</span>
+            <h1>De los datos abiertos a la ficha de cada licitación</h1>
+          </header>
+
+          <!-- 1. Cómo se encontró el camino -->
+          <section class="como-bloque">
+            <div class="como-titulo">
+              <span class="como-num">01</span>
+              <h2>Cómo se encontró el camino</h2>
+            </div>
+            <p class="como-lead">
+              Antes de automatizar nada había que responder a una pregunta:{" "}
+              <strong>¿de dónde salen los datos?</strong>
+            </p>
+            <ol class="camino">
+              <li>
+                <span class="camino-paso">A</span>
+                <div>
+                  <h3>El buscador no se rastrea</h3>
+                  <p>
+                    El buscador de la Plataforma de Contratación no se puede
+                    rastrear: su robots.txt lo prohíbe{" "}
+                    <code class="como-code">Disallow: /</code>. Tampoco se usa
+                    su API interna, porque está en el mismo servidor.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="camino-paso">B</span>
+                <div>
+                  <h3>Los datos abiertos de Hacienda</h3>
+                  <p>
+                    Hacienda publica esos mismos datos como datos abiertos, para
+                    reutilizarlos de forma automática. Son dos feeds:
+                  </p>
+                  <div class="feeds">
+                    <div class="feed">
+                      <span class="feed-t">Feed 1</span>
+                      <b>Perfiles alojados en la plataforma</b>
+                      <span class="feed-chips"><span class="chip plat">PLACSP</span></span>
+                    </div>
+                    <div class="feed">
+                      <span class="feed-t">Feed 2</span>
+                      <b>
+                        Licitaciones agregadas de {autonomicas.length || 7}{" "}
+                        plataformas autonómicas
+                      </b>
+                      <span class="feed-chips">
+                        {autonomicas.map((p) => (
+                          <span class="chip plat">{p}</span>
+                        ))}
+                      </span>
+                    </div>
+                  </div>
+                  <p class="camino-dato">
+                    Sin el segundo faltaba aproximadamente{" "}
+                    <strong>un tercio</strong>{sinPlacsp != null && cob
+                      ? ` (${n(sinPlacsp)} de las ${n(cob.total)} vigentes del ${fechaDiaMes}).`
+                      : "."}
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="camino-paso">C</span>
+                <div>
+                  <h3>Exploración paso a paso, revisada a mano</h3>
+                  <p>
+                    Primero se exploró con scripts sueltos, uno por paso:
+                    descargar, parsear, filtrar, clasificar, bajar pliegos y
+                    extraer. Cada resultado se revisó a mano. Esa revisión
+                    destapó fallos reales:
+                  </p>
+                  <ul class="fallos">
+                    <li>Fórmulas del precio en imagen</li>
+                    <li>Importes anuales tomados como totales</li>
+                    <li>Un importe con IVA en el campo sin IVA</li>
+                    <li>Una referencia legal inventada por la IA</li>
+                  </ul>
+                </div>
+              </li>
+              <li>
+                <span class="camino-paso">D</span>
+                <div>
+                  <h3>Un sistema por módulos</h3>
+                  <p>
+                    Con lo aprendido, los scripts se convirtieron en un sistema
+                    por módulos:
+                  </p>
+                  <ul class="cualidades">
+                    <li>Configurable</li>
+                    <li>Incremental</li>
+                    <li>Portable · Linux, Windows y Mac</li>
+                  </ul>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- 2. El sistema -->
+          <section class="como-bloque">
+            <div class="como-titulo">
+              <span class="como-num">02</span>
+              <h2>El sistema</h2>
+            </div>
+
+            <ol class="flujo" aria-label="Pasos del sistema">
+              {FLUJO.map((p) => (
+                <li class={p.ia ? "con-ia" : ""}>
+                  {p.nombre}
+                  {p.ia && <span class="ia-marca">IA</span>}
+                </li>
+              ))}
+            </ol>
+            <p class="flujo-leyenda">
+              <span class="ia-marca">IA</span> La IA entra solo en dos pasos;
+              el resto es código que se puede comprobar.
+            </p>
+
+            <ol class="pasos">
+              {PASOS.map((p, i) => (
+                <li class={"paso" + (p.ia ? " con-ia" : "")}>
+                  <div class="paso-cab">
+                    <span class="paso-n">{String(i + 1).padStart(2, "0")}</span>
+                    <h3>{p.nombre}</h3>
+                    <span class={"paso-ia " + (p.ia ? "si" : "no")}>
+                      {p.ia ? "Con IA" : "Sin IA"}
+                    </span>
+                  </div>
+                  <p>{p.texto}</p>
+                  <code class="paso-mod">motor.{p.modulo}</code>
+                </li>
+              ))}
+            </ol>
+
+            <div class="embudo-como">
+              <h3>Embudo del {fechaDiaMes}</h3>
+              <ol>
+                {EMBUDO_COMO.map((x, i) => (
+                  <li style={`--i:${i}`}>
+                    <b>{n(x.n)}</b>
+                    <span>{x.txt}</span>
+                  </li>
+                ))}
+                <li class="embudo-final" style={`--i:${EMBUDO_COMO.length}`}>
+                  <span class="embudo-mitad resultado">
+                    <b>{n(emb.resultado)}</b>
+                    <span>en el resultado</span>
+                  </span>
+                  {emb.a_revisar > 0 && (
+                    <span class="embudo-mitad revisar">
+                      <b>+{n(emb.a_revisar)}</b>
+                      <span>de posible interés</span>
+                    </span>
+                  )}
+                </li>
+              </ol>
+            </div>
+          </section>
+
+          <!-- Principios -->
+          <section class="principios">
+            <h2>Principios</h2>
+            <ul>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" /><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12" /></svg>
+                <p>
+                  <strong>Datos abiertos donde existen;</strong> scraping solo
+                  donde el robots.txt lo permite.
+                </p>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></svg>
+                <p>
+                  <strong>La IA entra en dos puntos</strong> y siempre sobre lo
+                  nuevo.
+                </p>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4" /><path d="M9.5 14.5l2 2 3.5-4" /></svg>
+                <p>
+                  <strong>Nada inventado:</strong> lo que no consta en el pliego
+                  aparece como «No consta».
+                </p>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></svg>
+                <p>
+                  <strong>La IA propone y una persona decide.</strong>
+                </p>
+              </li>
+            </ul>
+          </section>
         </section>
         <section class="pestana" id="pestana-calidad" hidden>
           <header class="cab">
