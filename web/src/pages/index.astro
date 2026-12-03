@@ -1486,8 +1486,12 @@ const datosA = [
                       Cada paso es un módulo independiente
                       (<code class="como-code">motor.fuentes</code>,{" "}
                       <code class="como-code">motor.parseo</code>…{" "}
-                      <code class="como-code">motor.exportacion</code>) que hoy
-                      se lanza uno a uno.
+                      <code class="como-code">motor.exportacion</code>), y{" "}
+                      <code class="como-code">pipeline.py</code> los lanza en
+                      orden con una sola orden (<code class="como-code">uv run pipeline</code>):
+                      se para en el primer error, respeta las cachés y no llama
+                      a la IA con nada nuevo sin{" "}
+                      <code class="como-code">--si-ia</code>.
                     </li>
                     <li>
                       La descarga ya es incremental: solo baja lo nuevo desde la
@@ -1511,22 +1515,13 @@ const datosA = [
                       <span class="camino-paso">1</span>
                       <div>
                         <p>
-                          Un orquestador, <code class="como-code">pipeline.py</code>:
-                          encadena los módulos en orden, con{" "}
-                          <code class="como-code">--fecha</code> (por defecto,
-                          ayer), y se detiene y avisa si un paso falla.
-                        </p>
-                      </div>
-                    </li>
-                    <li>
-                      <span class="camino-paso">2</span>
-                      <div>
-                        <p>
                           Un temporizador de systemd en el VPS: un servicio de
                           tipo <code class="como-code">oneshot</code> y un
                           temporizador a las 6:00 con{" "}
-                          <code class="como-code">Persistent=true</code>, que lo
-                          ejecuta al arrancar si el servidor estaba apagado. Los
+                          <code class="como-code">Persistent=true</code>, que lanza{" "}
+                          <code class="como-code">pipeline.py</code> con{" "}
+                          <code class="como-code">--fecha</code> del día anterior
+                          y lo ejecuta al arrancar si el servidor estaba apagado. Los
                           logs van a <code class="como-code">journalctl</code>,
                           nunca hay dos ejecuciones a la vez, y la clave se pasa
                           con un <code class="como-code">EnvironmentFile</code>{" "}
@@ -1541,7 +1536,7 @@ const datosA = [
                       </div>
                     </li>
                     <li>
-                      <span class="camino-paso">3</span>
+                      <span class="camino-paso">2</span>
                       <div>
                         <p>
                           Al terminar: regenera la web (<code class="como-code">npm run build</code>)
@@ -1551,7 +1546,7 @@ const datosA = [
                       </div>
                     </li>
                     <li>
-                      <span class="camino-paso">4</span>
+                      <span class="camino-paso">3</span>
                       <div>
                         <p>
                           Una cola de pendientes: los expedientes que el sistema
