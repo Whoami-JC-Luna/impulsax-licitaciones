@@ -45,11 +45,9 @@ h4 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; colo
   background: #e5e5e5; color: var(--texto); box-shadow: 0 1px 0 rgba(0,0,0,.08);
 }
 .barra-in { height: 100%; display: flex; align-items: center; gap: 2rem; padding: 0 var(--borde-cont); }
-.marca { display: flex; align-items: center; gap: 0.9rem; line-height: 1.2; white-space: nowrap; color: inherit; text-decoration: none; }
-.marca-logo { height: 26px; width: auto; display: block; }
-.marca-texto { display: flex; flex-direction: column; padding-left: 0.9rem; border-left: 1px solid rgba(0,0,0,.15); }
-.marca-sobre { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--suave); }
-.marca strong { font-size: 0.9rem; }
+.marca { display: flex; align-items: baseline; gap: 0.9rem; line-height: 1.2; white-space: nowrap; color: inherit; text-decoration: none; }
+.marca-nombre { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+.marca-texto { padding-left: 0.9rem; border-left: 1px solid rgba(0,0,0,.15); font-size: 0.8rem; color: var(--suave); }
 .pestanas { display: flex; gap: 0.2rem; height: 100%; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
 .nav-item {
   position: relative; background: transparent; border: 0; color: var(--texto); opacity: 0.7;
@@ -114,9 +112,12 @@ body.en-inicio .principal { max-width: none; padding: 0; }
 #pestana-inicio .cobertura-linea {
   padding: 1rem 1.5rem; border: 0; border-radius: 0; box-shadow: none;
   background: rgba(7,11,19,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.2rem;
+  display: grid; gap: 0.35rem;
   font-size: 0.86rem; line-height: 1.5; color: rgba(232,237,243,.75);
 }
+/* Cobertura en tres filas: etiqueta, datos y enlaces */
+#pestana-inicio .cobertura-linea p { margin: 0; }
+#pestana-inicio .cobertura-enlaces { display: flex; flex-wrap: wrap; gap: 0.3rem 1.5rem; margin-top: 0.2rem !important; }
 #pestana-inicio .cobertura-linea a { margin: 0; }
 #pestana-inicio .cobertura-datos b { color: #fff; }
 #pestana-inicio .etq-campo { color: rgba(232,237,243,.55); }
@@ -583,3 +584,14 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
 .excl-lista td a { color: var(--texto); text-decoration: none; }
 .excl-lista td a:hover { color: var(--marca); text-decoration: underline; }
 @media (max-width: 760px) { .excl-tablas { grid-template-columns: minmax(0, 1fr); } }
+
+/* Redes en la cabecera: iconos tras las pestañas */
+.barra .redes { display: flex; align-items: center; gap: 0.15rem; padding-left: 1rem; border-left: 1px solid rgba(0,0,0,.15); height: 1.6rem; }
+.barra .redes a { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 8px; color: var(--suave); }
+.barra .redes a:hover { color: var(--marca); background: rgba(0,0,0,.05); }
+.barra .redes svg { width: 17px; height: 17px; fill: currentColor; }
+.barra .redes svg.trazo { fill: none; stroke: currentColor; stroke-width: 1.8; }
+@media (max-width: 900px) {
+  .barra-in { position: relative; }
+  .barra .redes { position: absolute; top: 0.45rem; right: 0.8rem; border-left: 0; padding-left: 0; }
+}
