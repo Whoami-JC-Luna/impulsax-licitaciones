@@ -551,13 +551,13 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
 .embudo-mitad.revisar { background: var(--aviso-fondo); color: var(--aviso); border: 1px dashed #e2c27a; }
 
 /* Principios: franja oscura */
-.principios { margin: 0 calc(-1 * var(--margen)) -2.5rem; padding: 2.6rem var(--margen) 3rem; background: radial-gradient(120% 140% at 0% 0%, #13233a 0%, #070b13 60%); color: #e8edf3; }
-.principios h2 { font-size: 1.45rem; font-weight: 300; letter-spacing: -0.01em; margin-bottom: 1.4rem; color: #fff; }
+.principios { margin-top: 3rem; }
+.principios h2 { margin: 0 0 1.2rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--borde); font-size: 1.45rem; font-weight: 600; letter-spacing: -0.01em; }
 .principios ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-.principios li { padding: 1.3rem 1.3rem 1.2rem; border-radius: 14px; border: 1px solid rgba(255,255,255,.13); background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); }
-.principios svg { width: 30px; height: 30px; fill: none; stroke: #8cc4ff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 0.9rem; }
-.principios p { margin: 0; font-size: 0.95rem; line-height: 1.5; color: rgba(232,237,243,.75); }
-.principios strong { color: #fff; font-weight: 600; }
+.principios li { padding: 1.1rem 1.2rem 1.1rem; border-radius: var(--radio); border: 1px solid var(--borde); border-top: 3px solid var(--marca); background: var(--panel); box-shadow: var(--sombra); }
+.principios svg { width: 26px; height: 26px; fill: none; stroke: var(--marca); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 0.7rem; }
+.principios p { margin: 0; font-size: 0.92rem; line-height: 1.55; color: #2c3743; }
+.principios strong { color: var(--texto); font-weight: 600; }
 
 @media (max-width: 1100px) {
   .pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -567,7 +567,6 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
   .pasos, .principios ul, .feeds { grid-template-columns: minmax(0, 1fr); }
   .camino > li { gap: 0.8rem; }
   .embudo-como li { width: 100%; }
-  .principios { margin: 0 -1rem -1rem; padding: 2rem 1rem; }
 }
 
 /* ===== Scraping Cataluña (reutiliza .como-* y .camino) ===== */
@@ -729,7 +728,7 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
   .acordeon, .excluidas { scroll-margin-top: 5.6rem; }
 }
 
-/* «Cómo funciona» · En producción */
+/* «Cómo funciona» · 03 Cómo lo dejaría funcionando solo cada día */
 .prod { display: grid; gap: 2rem; }
 .prod-parte h3 { font-size: 1.1rem; margin: 0 0 0.8rem; }
 .prod-hoy { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
@@ -746,7 +745,7 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
   .prod-hoy { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* «Cómo funciona» · Como SaaS: dos opciones enfrentadas y visión de cierre */
+/* «Cómo funciona» · 05 Cómo lo convertiría en un SaaS: dos opciones enfrentadas y visión de cierre */
 .saas { display: grid; gap: 0.4rem; }
 .saas-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0.4rem 0 1.2rem; align-items: stretch; }
 .saas-opcion {
@@ -805,11 +804,11 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
 .practica-descarga { grid-area: descarga; }
 .practica-traza { grid-area: traza; }
 .practica-ia { grid-area: ia; }
-.practicas h3 { margin: 0 0 0.45rem; font-size: 1.02rem; font-weight: 600; color: #fff; }
+.practicas h3 { margin: 0 0 0.45rem; font-size: 1.02rem; font-weight: 600; color: var(--texto); }
 .practicas .practica-lista { display: grid; gap: 0.6rem; margin: 0; padding: 0 0 0 1.1rem; list-style: disc; grid-template-columns: none; }
-.practicas .practica-lista li { padding: 0; border: 0; border-radius: 0; background: none; font-size: 0.95rem; line-height: 1.5; color: rgba(232,237,243,.75); }
-.practicas .practica-lista li::marker { color: #8cc4ff; }
-.practicas code { font: 0.85em ui-monospace, Menlo, monospace; background: rgba(255,255,255,.1); color: #fff; padding: 0.05rem 0.35rem; border-radius: 4px; }
+.practicas .practica-lista li { padding: 0; border: 0; border-radius: 0; background: none; font-size: 0.92rem; line-height: 1.55; color: #2c3743; }
+.practicas .practica-lista li::marker { color: var(--marca); }
+.practicas code { font: 0.85em ui-monospace, Menlo, monospace; background: #eef1f4; color: #1f2d3d; border: 1px solid #dde3ea; padding: 0.02rem 0.32rem; border-radius: 4px; }
 @media (max-width: 760px) {
   .practicas > ul { grid-template-columns: minmax(0, 1fr); grid-template-areas: "fuente" "descarga" "traza" "ia"; }
 }

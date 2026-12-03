@@ -229,6 +229,11 @@ const EMBUDO_LINEA = [
 const autonomicas = cob
   ? Object.keys(cob.por_plataforma).filter((p) => p !== "PLACSP")
   : [];
+// «Cataluña, Euskadi, … y La Rioja», en el orden de la cobertura
+const listaAutonomicas =
+  autonomicas.length > 1
+    ? autonomicas.slice(0, -1).join(", ") + " y " + autonomicas.at(-1)
+    : autonomicas.join("");
 const sinPlacsp = cob ? cob.total - (cob.por_plataforma.PLACSP ?? 0) : null;
 
 // «Cómo se comprueba»: excluidas por plazo vencido (motor.exportacion)
@@ -293,6 +298,7 @@ const fichaDe = (exp: string) => "#" + ancla({ expediente: exp });
 // comparar_cataluna.py, ejecutados el 01/12/2026 frente a las publicadas del
 // feed ese día). Datos fijos: es una validación puntual, no se regenera.
 // pausa: DOWNLOAD_DELAY = 1 en cataluna/settings.py (Crawl-delay: 1 del robots.txt)
+const CAT_FECHA = "1/12";
 const CAT_SCRAPING = { total: 91, paginas: 5, pausa: 1, feed: 89, ambos: 82 };
 const FASE_CAT: Record<string, string> = {
   ADJUDICACIO: "Adjudicación",
@@ -564,12 +570,6 @@ const datosA = [
             </div>
           </section>
 
-          <details class="leyenda-compacta">
-            <summary>
-              <span class="etq-campo">Categoría</span>
-              <span
-                class="chip cat-web"
-                title="Desarrollo o mantenimiento de webs o portales."
           {EMBUDO_LINEA.length > 0 && (
             <div class="cobertura-linea embudo-linea">
               <span class="etq-campo">Embudo</span>
@@ -590,6 +590,12 @@ const datosA = [
             </div>
           )}
 
+          <details class="leyenda-compacta">
+            <summary>
+              <span class="etq-campo">Categoría</span>
+              <span
+                class="chip cat-web"
+                title="Desarrollo o mantenimiento de webs o portales."
                 >Web</span
               >
               <span
@@ -1294,7 +1300,7 @@ const datosA = [
             <h1>De los datos abiertos a la ficha de cada licitación</h1>
           </header>
 
-          <!-- Bloques desplegables; #camino, #sistema, #produccion y #saas abren el suyo -->
+          <!-- Bloques desplegables; #camino, #sistema, #cada-dia, #autonomicas y #saas abren el suyo -->
           <!-- 1. Cómo se encontró el camino -->
           <details class="como-bloque acordeon" id="camino">
             <summary class="como-titulo">
@@ -1461,12 +1467,12 @@ const datosA = [
             </div>
           </details>
 
-          <!-- 3. En producción -->
-          <details class="como-bloque acordeon" id="produccion">
+          <!-- 3. Cómo lo dejaría funcionando solo cada día -->
+          <details class="como-bloque acordeon" id="cada-dia">
             <summary class="como-titulo">
               <span class="como-num">03</span>
               <span class="acordeon-txt">
-                <h2>En producción</h2>
+                <h2>Cómo lo dejaría funcionando solo cada día</h2>
                 <span class="acordeon-resumen">Dónde está hoy y qué haría para que funcione solo cada día.</span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
@@ -1544,6 +1550,24 @@ const datosA = [
                         </p>
                       </div>
                     </li>
+                    <li>
+                      <span class="camino-paso">4</span>
+                      <div>
+                        <p>
+                          Una cola de pendientes: los expedientes que el sistema
+                          marque como «descarga manual» (como los de Galicia) se
+                          mostrarían ahí para que una persona baje los pliegos.
+                          Y pediría acceso a esas plataformas para automatizar
+                          la descarga.
+                        </p>
+                        <p class="prod-porque">
+                          <strong>Mejora futura, no está hecha:</strong> hoy el
+                          registro solo los marca como «descarga manual», se
+                          bajan a mano y no se ha pedido acceso a ninguna
+                          plataforma.
+                        </p>
+                      </div>
+                    </li>
                   </ol>
                 </section>
 
@@ -1591,12 +1615,94 @@ const datosA = [
             </div>
           </details>
 
-          <!-- 4. Como SaaS -->
-          <details class="como-bloque acordeon" id="saas">
+          <!-- 4. Plataformas autonómicas -->
+          <details class="como-bloque acordeon" id="autonomicas">
             <summary class="como-titulo">
               <span class="como-num">04</span>
               <span class="acordeon-txt">
-                <h2>Como SaaS</h2>
+                <h2>Plataformas autonómicas</h2>
+                <span class="acordeon-resumen">{autonomicas.length} plataformas autonómicas incluidas, pliegos respetando el robots.txt de cada servidor y contraste con scraping en Cataluña.</span>
+              </span>
+              <span class="acordeon-icono" aria-hidden="true"></span>
+            </summary>
+            <div class="acordeon-cuerpo">
+              <div class="prod">
+                <section class="prod-parte">
+                  <p class="prod-texto">
+                    Las autonómicas ya están dentro. Las{" "}
+                    {autonomicas.length} comunidades que publican en su propia
+                    plataforma ({listaAutonomicas}) entran por el feed de
+                    plataformas agregadas de la PLACSP; el resto de comunidades
+                    publica directamente en la PLACSP.
+                  </p>
+                  {cob && (
+                    <>
+                      <h3>Licitaciones vigentes del {fechaObjetivoCorta} por plataforma</h3>
+                      <ul class="cobertura-barras">
+                        {Object.entries(cob.por_plataforma).map(([p, v]) => (
+                          <li>
+                            <span class="cob-nombre">{p}</span>
+                            <span class="cob-barra">
+                              <span
+                                style={`width:${(Number(v) / maxPlat) * 100}%`}
+                              ></span>
+                            </span>
+                            <span class="cob-n">{n(Number(v))}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </section>
+
+                <section class="prod-parte">
+                  <h3>Pliegos</h3>
+                  <ul class="saas-lista">
+                    <li>
+                      Se descargan desde el servidor de cada plataforma,
+                      leyendo antes su robots.txt.
+                    </li>
+                    <li>
+                      <strong>Cataluña:</strong> solo de 18:00 a 07:00, la
+                      franja que pide su robots.txt; fuera de ella se dejan
+                      para la siguiente ejecución.
+                    </li>
+                    <li>
+                      <strong>Galicia:</strong> su robots.txt no permite el
+                      acceso automático y no hay vía oficial para los
+                      documentos, así que se descargan a mano y el registro
+                      los marca como «descarga manual».
+                    </li>
+                  </ul>
+                </section>
+
+                <section class="prod-parte">
+                  <h3>Contraste</h3>
+                  <p class="prod-texto">
+                    El {CAT_FECHA} se contrastó el feed con un scraper propio
+                    de la plataforma catalana: coinciden en{" "}
+                    {CAT_SCRAPING.ambos} licitaciones y las{" "}
+                    {SOLO_SCRAPING.length + SOLO_FEED.length} diferencias
+                    están explicadas; ninguna es de web, software o IA.{" "}
+                    <a
+                      href="#cataluna"
+                      class="enlace-comprueba"
+                      data-ir-pestana="cataluna"
+                    >
+                      Ver Scraping Cataluña →
+                    </a>
+                  </p>
+                </section>
+              </div>
+            </div>
+          </details>
+
+          <!-- 5. Cómo lo convertiría en un SaaS -->
+          <details class="como-bloque acordeon" id="saas">
+            <summary class="como-titulo">
+              <span class="como-num">05</span>
+              <span class="acordeon-txt">
+                <h2>Cómo lo convertiría en un SaaS</h2>
                 <span class="acordeon-resumen">Catálogo común y perfil por cliente.</span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
@@ -2461,7 +2567,7 @@ const datosA = [
 
             <div class="contraste">
               <p class="contraste-t">
-                Contraste con el feed (1/12, frente a las licitaciones en estado
+                Contraste con el feed ({CAT_FECHA}, frente a las licitaciones en estado
                 Publicada): {CAT_SCRAPING.total} del scraping y{" "}
                 {CAT_SCRAPING.feed} del feed
               </p>
@@ -2832,7 +2938,7 @@ const datosA = [
             irPestana(objetivo.closest(".pestana").id.replace("pestana-", ""));
           else if (alCargar) irPestana("inicio");
           else return;
-          // dentro de un desplegable (p. ej. #produccion en «Cómo funciona»): abrirlo
+          // dentro de un desplegable (p. ej. #cada-dia en «Cómo funciona»): abrirlo
           const desplegable = objetivo && objetivo.closest("details");
           if (desplegable) desplegable.open = true;
           const grupo = objetivo && objetivo.closest(".grupo");
