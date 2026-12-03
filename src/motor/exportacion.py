@@ -1,10 +1,15 @@
 """Exportación de los resultados para el panel: datos/resultados.json.
 
 Sigue el formato del resultados.json del panel del 1/12 (exportar_web.py) y
-añade lo nuevo del sistema. Para cada una de las licitaciones del resultado
-(en_resultado = True):
+añade lo nuevo del sistema. Las relacionadas (en_resultado = True en
+clasificadas.csv: etiqueta sí o dudosa) se reparten por la categoría del
+objeto principal, confirmada a mano en revision/referencia.csv:
+  - "licitaciones" (el resultado): alguna categoría Web, Software o IA;
+  - "a_revisar" (posible interés): Servicios TI, dudosa o sin categoría.
+El encaje sí/dudosa ya no decide el resultado: queda como dato de la ficha.
+Para cada una:
   - datos básicos del feed (expediente, órgano, título, enlace, plataforma,
-    estado, etiqueta sí/dudosa y de dónde sale la etiqueta);
+    estado, categoría con su motivo, encaje sí/dudosa y su origen);
   - los 4 bloques ("pliego"): datos finales de motor.verificacion (revisión
     humana o extracción de IA, con revision.json aplicada), con el cierre de
     verificacion.json (fecha, etiqueta y nota);
@@ -85,6 +90,27 @@ def documentos() -> dict[str, list[dict]]:
             "origen": d.get("origen") or "feed",
         })
     return docs
+
+
+# Categoría del objeto principal (revision/referencia.csv, columna categoria;
+# varias separadas por "+"). Enunciado del reto: "licitaciones relacionadas con
+# desarrollo web, software e inteligencia artificial".
+CATEGORIAS = {"web": "Web", "software": "Software", "ia": "IA",
+              "servicios_ti": "Servicios TI", "dudosa": "Dudosa"}
+CATEGORIAS_RESULTADO = {"web", "software", "ia"}
+
+
+def categorias() -> dict[str, tuple[list[str], str]]:
+    """id -> (categorías, motivo) confirmadas a mano en referencia.csv."""
+    salida = {}
+    for f in _leer(config.CSV_REFERENCIA):
+        cats = [c.strip() for c in (f.get("categoria") or "").split("+") if c.strip()]
+        desconocidas = set(cats) - CATEGORIAS.keys()
+        if desconocidas:
+            log.warning("categoría no válida %s en %s", desconocidas, f["expediente"])
+        if cats:
+            salida[f["id"]] = (cats, f.get("motivo_categoria") or "")
+    return salida
 
 
 COLUMNAS_DESCARGA = ["expediente", "titulo", "organo", "importe_sin_iva", "plataforma", "estado", "enlace"]
@@ -170,8 +196,9 @@ def main() -> int:
     estado_pliegos = {f["expediente"]: f for f in _leer(config.ESTADO_PLIEGOS)}
     docs = documentos()
     referencia = {f["id"]: f["etiqueta"] for f in _leer(config.CSV_REFERENCIA)}
+    cats = categorias()
 
-    licitaciones = []
+    licitaciones, a_revisar = [], []
     for f in clasificadas:
         if f.get("en_resultado") != "True":
             continue
@@ -185,7 +212,12 @@ def main() -> int:
                 pliego.setdefault("cierre", {}).update(v["cierre"])
             pliego.get("cierre", {}).pop("fecha_anuncio", None)  # marca interna de la revisión
         ep = estado_pliegos.get(exp) or {}
-        licitaciones.append({
+        categoria, motivo_categoria = cats.get(f["id"], ([], ""))
+        if not categoria:
+            log.warning("%s sin categoría en %s: va a «a revisar»", exp, config.CSV_REFERENCIA.name)
+            motivo_categoria = "Sin categoría confirmada en la revisión manual"
+        destino_lista = licitaciones if CATEGORIAS_RESULTADO & set(categoria) else a_revisar
+        destino_lista.append({
             "id": f["id"], "expediente": exp, "titulo": f["titulo"], "organo": f["organo"],
             "fuente": f["fuente"],
             "plataforma": plataforma(urlparse(f["enlace"]).hostname or ""),
@@ -197,6 +229,9 @@ def main() -> int:
             "importe_con_iva": _num(f["importe_con_iva"]),
             "valor_estimado": _num(f["valor_estimado"]),
             "cpv": f["cpv"], "cierre_feed": f["cierre"], "enlace": f["enlace"],
+            # Categoría del objeto (decide el resultado); el encaje sí/dudosa es solo informativo
+            "categoria": categoria,
+            "motivo_categoria": motivo_categoria,
             "etiqueta": f["etiqueta_final"],
             "origen_etiqueta": f.get("origen_etiqueta_final"),
             "etiqueta_ia": f["etiqueta_ia"],  # lo que propuso la IA (puede no coincidir con la final)
@@ -240,7 +275,14 @@ def main() -> int:
             "vigentes": len(vigentes),
             "candidatas": len(candidatas),
             "si": conteo("si"), "dudosas": conteo("dudosa"), "no": conteo("no"),
+            # Relacionadas (sí + dudosa) → resultado (Web/Software/IA) + a revisar
+            "relacionadas": len(licitaciones) + len(a_revisar),
             "resultado": len(licitaciones),
+            "a_revisar": len(a_revisar),
+            "por_categoria": {
+                CATEGORIAS[c]: n for c, n in Counter(
+                    c for l in licitaciones + a_revisar for c in l["categoria"]).most_common()
+            },
         },
         "calidad": {
             "coincidencia_manual": {
@@ -248,7 +290,7 @@ def main() -> int:
                 "total": sum(f["id"] in referencia for f in clasificadas),
             } if referencia else None,
             "escapadas_reglas": None,  # requiere una revisión de las no candidatas que no existe en este sistema
-            "verificacion_avisos": sum(bool((verif.get(l["expediente"]) or {}).get("avisos")) for l in licitaciones),
+            "verificacion_avisos": sum(bool((verif.get(l["expediente"]) or {}).get("avisos")) for l in licitaciones + a_revisar),
             "sin_plazo_feed": sum(bool(f.get("nota_plazo")) for f in vigentes),
             # Consultas manuales al buscador oficial: fecha de publicación =
             # día objetivo y estado "Publicada" (el total baja con los días).
@@ -263,7 +305,11 @@ def main() -> int:
         "cobertura": cobertura(vigentes),
         "descarga_csv": {"fichero": config.CSV_DESCARGA_DIA.name, "filas": len(vigentes)},
         "coste_ia": coste_ia(),
+        "categorias": CATEGORIAS,
         "licitaciones": licitaciones,
+        # Posible interés: relacionadas cuyo objeto no es Web, Software ni IA
+        # (Servicios TI o dudosa). No se descartan: quedan para revisar.
+        "a_revisar": a_revisar,
     }
 
     guardar_descarga(vigentes)
@@ -272,11 +318,11 @@ def main() -> int:
     temporal.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
     temporal.replace(destino)
     e = datos["embudo"]
-    log.info("%s: %d licitaciones (%d sí, %d dudosas) · embudo %d → %d → %d → %d · coste IA %.4f $",
-             destino, len(licitaciones), sum(l["etiqueta"] == "si" for l in licitaciones),
-             sum(l["etiqueta"] == "dudosa" for l in licitaciones),
-             e["publicadas"], e["vigentes"], e["candidatas"], e["resultado"], datos["coste_ia"]["usd"])
-    sin_pliego = [l["expediente"] for l in licitaciones if l["pliego"] is None]
+    log.info("%s: %d licitaciones + %d a revisar · embudo %d → %d → %d → %d + %d · categorías %s · coste IA %.4f $",
+             destino, len(licitaciones), len(a_revisar),
+             e["publicadas"], e["vigentes"], e["candidatas"], e["resultado"], e["a_revisar"],
+             e["por_categoria"], datos["coste_ia"]["usd"])
+    sin_pliego = [l["expediente"] for l in licitaciones + a_revisar if l["pliego"] is None]
     if sin_pliego:
         log.warning("sin datos de pliego: %s", ", ".join(sin_pliego))
     return 0
