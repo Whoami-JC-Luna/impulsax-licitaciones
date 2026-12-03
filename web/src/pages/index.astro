@@ -12,218 +12,620 @@ const RE_ANORMAL = /anormal|temerari|desproporcion/i;
 
 // --- Utilidades ---------------------------------------------------------------
 const eur = (v) =>
-  v == null ? null : new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(v);
+  v == null
+    ? null
+    : new Intl.NumberFormat("es-ES", {
+        style: "currency",
+        currency: "EUR",
+        maximumFractionDigits: 2,
+      }).format(v);
 const eur0 = (v) =>
-  v == null ? null : new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
-const fechaLarga = (iso) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+  v == null
+    ? null
+    : new Intl.NumberFormat("es-ES", {
+        style: "currency",
+        currency: "EUR",
+        maximumFractionDigits: 0,
+      }).format(v);
+const fechaLarga = (iso) =>
+  new Date(iso).toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 const fechaHora = (s) => {
   if (!s) return null;
   const d = new Date(s.replace(" ", "T"));
-  return d.toLocaleDateString("es-ES", { weekday: "short", day: "2-digit", month: "short", year: "numeric" }) +
-    " · " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  return (
+    d.toLocaleDateString("es-ES", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }) +
+    " · " +
+    d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
+  );
 };
-const ancla = (l) => (l.expediente || l.id).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const hay = (v) => v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0);
+const ancla = (l) =>
+  (l.expediente || l.id).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const hay = (v) =>
+  v !== null &&
+  v !== undefined &&
+  v !== "" &&
+  !(Array.isArray(v) && v.length === 0);
 
 // Importes y cierre: los del pliego (verificados) mandan sobre los del anuncio.
 const importe = (l, campo) => l.pliego?.cuanto_pagan?.[campo] ?? l[campo];
-const cierre = (l) => (l.pliego?.cierre?.fecha_hora_exacta || l.cierre_feed || "").replace(" ", "T").slice(0, 16);
+const cierre = (l) =>
+  (l.pliego?.cierre?.fecha_hora_exacta || l.cierre_feed || "")
+    .replace(" ", "T")
+    .slice(0, 16);
 
 // Reparto del baremo: puntos de precio frente al resto.
 const reparto = (l) => {
-  const filas = (l.pliego?.baremo?.tabla ?? []).filter((f) => !RE_ANORMAL.test(f.criterio ?? ""));
+  const filas = (l.pliego?.baremo?.tabla ?? []).filter(
+    (f) => !RE_ANORMAL.test(f.criterio ?? ""),
+  );
   const total = filas.reduce((s, f) => s + (Number(f.puntos) || 0), 0);
-  const precio = filas.filter((f) => RE_PRECIO.test(f.criterio ?? "")).reduce((s, f) => s + (Number(f.puntos) || 0), 0);
-  return total > 0 && precio > 0 ? { precio, otros: total - precio, total } : null;
+  const precio = filas
+    .filter((f) => RE_PRECIO.test(f.criterio ?? ""))
+    .reduce((s, f) => s + (Number(f.puntos) || 0), 0);
+  return total > 0 && precio > 0
+    ? { precio, otros: total - precio, total }
+    : null;
 };
 
 // Documentos: enlace por tipo (anuncio, PCAP, PPT, ANEXOn).
-const doc = (l, tipo) => (tipo === "anuncio" ? l.enlace : l.documentos?.find((d) => d.tipo === tipo)?.url);
+const doc = (l, tipo) =>
+  tipo === "anuncio"
+    ? l.enlace
+    : l.documentos?.find((d) => d.tipo === tipo)?.url;
 const rango = (t) => ({ PCAP: 0, PPT: 1 })[t] ?? 2;
-const docsOrdenados = (l) => [...(l.documentos ?? [])].sort((a, b) => rango(a.tipo) - rango(b.tipo) || a.tipo.localeCompare(b.tipo));
-const ORIGEN_DOC: Record<string, string | null> = { feed: null, ficha: "de la ficha", manual: "descarga manual" };
+const docsOrdenados = (l) =>
+  [...(l.documentos ?? [])].sort(
+    (a, b) => rango(a.tipo) - rango(b.tipo) || a.tipo.localeCompare(b.tipo),
+  );
+const ORIGEN_DOC: Record<string, string | null> = {
+  feed: null,
+  ficha: "de la ficha",
+  manual: "descarga manual",
+};
 
 // Lotes: la forma varía según el pliego; se muestra cada campo con su valor.
 const loteNombre = (x: any, i: number) => x.lote ?? x.numero ?? i + 1;
 const loteTexto = (x: any) =>
   Object.entries(x)
-    .filter(([k, v]) => !["lote", "numero"].includes(k) && v != null && v !== "")
-    .map(([k, v]) => (typeof v === "number" && /iva|importe|precio/i.test(k) ? `${k.replace(/_/g, " ")}: ${eur(v)}` : typeof v === "number" ? `${k.replace(/_/g, " ")}: ${v}` : v))
+    .filter(
+      ([k, v]) => !["lote", "numero"].includes(k) && v != null && v !== "",
+    )
+    .map(([k, v]) =>
+      typeof v === "number" && /iva|importe|precio/i.test(k)
+        ? `${k.replace(/_/g, " ")}: ${eur(v)}`
+        : typeof v === "number"
+          ? `${k.replace(/_/g, " ")}: ${v}`
+          : v,
+    )
     .join(" · ");
 
 const ETIQUETA = { si: ["Sí", "si"], dudosa: ["Dudosa", "dudosa"] };
-const ORIGEN_DATOS = { revisado: ["Revisado a mano", "ok"], "extracción IA": ["Verificación automática", "info"] };
-const NOMBRE_ENCAJE: Record<string, string> = { si: "Sí", dudosa: "Dudosa", no: "No" };
+const ORIGEN_DATOS = {
+  revisado: ["Revisado a mano", "ok"],
+  "extracción IA": ["Verificación automática", "info"],
+};
+const NOMBRE_ENCAJE: Record<string, string> = {
+  si: "Sí",
+  dudosa: "Dudosa",
+  no: "No",
+};
 
-const licitaciones = [...datos.licitaciones].sort((a, b) => cierre(a).localeCompare(cierre(b)));
-const plataformas = [...new Set(licitaciones.map((l) => l.plataforma))].sort();
-const totalSin = licitaciones.reduce((s, l) => s + (importe(l, "importe_sin_iva") || 0), 0);
+// Categoría del objeto principal (confirmada a mano): decide el resultado.
+const NOMBRE_CAT: Record<string, string> = datos.categorias ?? {
+  web: "Web",
+  software: "Software",
+  ia: "IA",
+  servicios_ti: "Servicios TI",
+  dudosa: "Dudosa",
+};
+const ORDEN_CAT = ["web", "software", "ia", "servicios_ti", "dudosa"];
+const ordenCat = (cs: string[]) =>
+  [...(cs ?? [])].sort((a, b) => ORDEN_CAT.indexOf(a) - ORDEN_CAT.indexOf(b));
+
+const porCierre = (a: any, b: any) => cierre(a).localeCompare(cierre(b));
+const licitaciones = [...datos.licitaciones].sort(porCierre);
+// Posible interés: relacionadas cuyo objeto no es Web, Software ni IA
+const aRevisar = [...(datos.a_revisar ?? [])].sort(porCierre);
+const catsResultado = ORDEN_CAT.filter((c) =>
+  licitaciones.some((l) => l.categoria?.includes(c)),
+);
+const grupos = [
+  { id: "listado", lista: licitaciones, revisar: false },
+  ...(aRevisar.length ? [{ id: "revisar", lista: aRevisar, revisar: true }] : []),
+];
+const plataformas = [
+  ...new Set(licitaciones.map((l) => l.plataforma)),
+].sort();
 const fd = datos.fecha_datos ?? {};
 const emb = datos.embudo ?? {};
 const cob = datos.cobertura ?? null;
 const consultas = datos.calidad?.consultas_buscador ?? [];
 const descarga = datos.descarga_csv ?? null;
-const maxPlat = cob ? Math.max(...Object.values(cob.por_plataforma).map(Number)) : 0;
+const maxPlat = cob
+  ? Math.max(...Object.values(cob.por_plataforma).map(Number))
+  : 0;
 const n = (v: number) => new Intl.NumberFormat("es-ES").format(v);
 const fechaCorta = (iso: string) => {
   const d = new Date(iso);
-  return d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }) + " " +
-    d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  return (
+    d.toLocaleDateString("es-ES", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }) +
+    " " +
+    d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
+  );
 };
-const fechaObjetivoCorta = new Date(datos.fecha).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+const fechaObjetivoCorta = new Date(datos.fecha).toLocaleDateString("es-ES", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
 const datosA = [
   fd.placsp && `${fechaCorta(fd.placsp)} (PLACSP)`,
   fd.agregadas && `${fechaCorta(fd.agregadas)} (plataformas autonómicas)`,
-].filter(Boolean).join(" y ");
+]
+  .filter(Boolean)
+  .join(" y ");
 ---
+
 <!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Licitaciones de software · {fechaLarga(datos.fecha)}</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
   </head>
-  <body>
+  <body class="en-inicio">
     <header class="barra">
       <div class="barra-in">
-        <div class="marca">
-          <span class="marca-sobre">Licitaciones públicas · España</span>
-          <strong>Web, software e IA &lt; 70.000 €</strong>
-        </div>
+        <a class="marca" href="#inicio" data-ir-pestana="inicio">
+          <img class="marca-logo" src="logo-web.png" alt="impulsax" />
+          <span class="marca-texto">
+            <span class="marca-sobre">Reto licitaciones públicas - España</span>
+            <strong>Web, software e IA &lt; 70.000 €</strong>
+          </span>
+        </a>
         <nav class="pestanas" aria-label="Secciones">
-          <button class="nav-item activo" data-pestana="resultado">Resultado</button>
-          <button class="nav-item" data-pestana="como">Cómo funciona</button>
-          <button class="nav-item" data-pestana="calidad">Calidad</button>
-          <button class="nav-item" data-pestana="cataluna">Scraping Cataluña</button>
+          <button class="nav-item activo" data-pestana="inicio">
+            Inicio
+          </button>
+          <button class="nav-item" data-pestana="resultado">
+            Resultado
+          </button>
+          <button class="nav-item" data-pestana="como">
+            Cómo funciona
+          </button>
+          <button class="nav-item" data-pestana="calidad">
+            Calidad
+          </button>
+          <button class="nav-item" data-pestana="cataluna">
+            Scraping Cataluña
+          </button>
         </nav>
       </div>
     </header>
 
     <div class="app" id="app">
       <aside class="lateral" id="lateral" aria-label="Filtros de la tabla">
-        <button class="boton-menu" id="boton-menu" aria-expanded="false" aria-controls="menu">Filtros</button>
+        <button
+          class="boton-menu"
+          id="boton-menu"
+          aria-expanded="false"
+          aria-controls="menu"
+        >
+          Filtros
+        </button>
         <div class="menu" id="menu">
           <section class="filtros" id="filtros">
             <h4>Filtros</h4>
-            <label class="check"><input type="checkbox" id="f-abiertas" /> Abiertas ahora</label>
+            <label class="check">
+              <input type="checkbox" id="f-abiertas" /> Abiertas ahora
+            </label>
 
-            <span class="etq-campo">Encaje</span>
-            <label class="check"><input type="checkbox" class="f-etiqueta" value="si" checked /> Sí</label>
-            <label class="check"><input type="checkbox" class="f-etiqueta" value="dudosa" checked /> Dudosa</label>
+            <span class="etq-campo">Categoría</span>
+            {catsResultado.map((c) => (
+              <label class="check">
+                <input type="checkbox" class="f-cat" value={c} checked />{" "}
+                {NOMBRE_CAT[c] ?? c}
+              </label>
+            ))}
 
             <span class="etq-campo">Plataforma</span>
             <select id="f-plataforma">
               <option value="">Todas</option>
-              {plataformas.map((p) => <option value={p}>{p}</option>)}
+              {plataformas.map((p) => (
+                <option value={p}>{p}</option>
+              ))}
             </select>
 
             <span class="etq-campo">Buscar</span>
-            <input type="search" id="f-texto" placeholder="Título, órgano, expediente…" />
-            <button class="limpiar" id="f-limpiar" type="button">Quitar filtros</button>
+            <input
+              type="search"
+              id="f-texto"
+              placeholder="Título, órgano, expediente…"
+            />
+            <button class="limpiar" id="f-limpiar" type="button">
+              Quitar filtros
+            </button>
           </section>
         </div>
       </aside>
 
       <main class="principal">
-        <section class="pestana" id="pestana-resultado">
-          <header class="cab">
-            <h1>Licitaciones publicadas el {fechaLarga(datos.fecha)}</h1>
-            <p class="muted">Desarrollo web, software e IA con presupuesto inferior a 70.000 € sin IVA</p>
-          </header>
+        <section
+          class="pestana"
+          id="pestana-inicio"
+          style="background-image: linear-gradient(180deg, rgba(7,11,19,.70) 0%, rgba(7,11,19,.84) 55%, #070b13 100%), url('fondo-inicio.jpg')"
+        >
+          <header class="hero">
+            <div>
+              <span class="etq-mono">[ Licitaciones públicas · {fechaObjetivoCorta} ]</span>
+              <h1>Licitaciones publicadas el {fechaLarga(datos.fecha)}</h1>
+              <p class="hero-criterio">
+                Criterio: licitaciones con anuncio de licitación o de pliegos
+                publicado el {fechaObjetivoCorta}, en cualquier estado salvo
+                anulada, y con el plazo de presentación abierto ese día. El
+                buscador oficial con el filtro "Publicada" muestra el estado
+                actual, por eso su total baja con los días; este resultado no
+                cambia.{datosA && <> Datos a {datosA}.</>}
+                <a
+                  href="#calidad"
+                  class="enlace-calidad"
+                  data-ir-pestana="calidad"
+                >
+                  Ver validación →
+                </a>
+              </p>
+              <p class="hero-sub">
+                Desarrollo web, software e IA con presupuesto inferior a
+                70.000 € sin IVA
+              </p>
+              <a
+                href="#resultado"
+                class="boton primario boton-grande"
+                data-ir-pestana="resultado"
+              >
+                Ver las {licitaciones.length} licitaciones →
+              </a>
+            </div>
 
           <section class="kpis" aria-label="Resumen">
-            <div class="kpi"><span class="kpi-t">Licitaciones</span><span class="kpi-n" id="k-total">{licitaciones.length}</span></div>
-            <div class="kpi"><span class="kpi-t">Importe total sin IVA</span><span class="kpi-n" id="k-importe">{eur0(totalSin)}</span></div>
-            <div class="kpi"><span class="kpi-t">Abiertas ahora</span><span class="kpi-n" id="k-abiertas">—</span></div>
-            <div class="kpi"><span class="kpi-t">Próximo cierre</span><span class="kpi-n kpi-fecha" id="k-proximo">—</span></div>
+            <div class="kpi">
+              <span class="kpi-t">Licitaciones</span>
+              <span class="kpi-n" id="k-total">
+                {licitaciones.length}
+              </span>
+              <span class="kpi-sub">Web, software o IA · &lt; 70.000 € sin IVA</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-t">Cierran en 7 días</span>
+              <span class="kpi-n" id="k-semana">
+                —
+              </span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-t">Abiertas ahora</span>
+              <span class="kpi-n" id="k-abiertas">
+                —
+              </span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-t">Próximo cierre</span>
+              <span class="kpi-n kpi-fecha" id="k-proximo">
+                —
+              </span>
+            </div>
           </section>
-
-          <p class="franja-criterio"><span>
-            Criterio: licitaciones con anuncio de licitación o de pliegos publicado el {fechaObjetivoCorta}, en
-            cualquier estado salvo anulada, y con el plazo de presentación abierto ese día. El buscador oficial con
-            el filtro "Publicada" muestra el estado actual, por eso su total baja con los días; este resultado no
-            cambia.{datosA && <> Datos a {datosA}.</>}
-            <a href="#calidad" class="enlace-calidad" data-ir-pestana="calidad">Ver validación →</a>
-          </span></p>
+          </header>
 
           {cob && (
             <p class="cobertura-linea">
               <span class="etq-campo">Cobertura</span>
               <span class="cobertura-datos">
                 <b>{n(cob.total)}</b> licitaciones vigentes del día:{" "}
-                {Object.entries(cob.por_plataforma).map(([p, v], i) => <>{i > 0 && " · "}{p} {v}</>)}
+                {Object.entries(cob.por_plataforma).map(([p, v], i) => (
+                  <>
+                    {i > 0 && " · "}
+                    {p} {v}
+                  </>
+                ))}
               </span>
-              <a href="#calidad" class="enlace-calidad" data-ir-pestana="calidad">Ver cobertura →</a>
-              {descarga && <a class="enlace-descarga" href={descarga.fichero} download>Descargar las {n(descarga.filas)} licitaciones del día (CSV)</a>}
+              <a
+                href="#calidad"
+                class="enlace-calidad"
+                data-ir-pestana="calidad"
+              >
+                Ver cobertura →
+              </a>
+              {descarga && (
+                <a class="enlace-descarga" href={descarga.fichero} download>
+                  Descargar las {n(descarga.filas)} licitaciones del día (CSV)
+                </a>
+              )}
             </p>
           )}
 
+        </section>
+
+        <section class="pestana" id="pestana-resultado" hidden>
+          <header class="cab">
+            <h1>Las {licitaciones.length} licitaciones del {fechaObjetivoCorta}</h1>
+          </header>
+
+          <section class="kpis kpis-resultado" aria-label="Resumen de lo filtrado">
+            <div class="kpi">
+              <span class="kpi-t">Licitaciones</span>
+              <span class="kpi-n" id="r-total">{licitaciones.length}</span>
+              <span class="kpi-sub">Web, software o IA · &lt; 70.000 € sin IVA</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-t">Cierran en 7 días</span>
+              <span class="kpi-n" id="r-semana">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-t">Abiertas ahora</span>
+              <span class="kpi-n" id="r-abiertas">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-t">Próximo cierre</span>
+              <span class="kpi-n kpi-fecha" id="r-proximo">—</span>
+            </div>
+          </section>
+
+          <details class="leyenda-compacta">
+            <summary>
+              <span class="etq-campo">Categoría</span>
+              <span
+                class="chip cat-web"
+                title="Desarrollo o mantenimiento de webs o portales."
+                >Web</span
+              >
+              <span
+                class="chip cat-software"
+                title="Desarrollo, licencias, mantenimiento o SaaS de un programa o aplicación."
+                >Software</span
+              >
+              <span
+                class="chip cat-ia"
+                title="El objeto del contrato es inteligencia artificial."
+                >IA</span
+              >
+              <span class="leyenda-sep" aria-hidden="true">·</span>
+              <span class="etq-campo">Encaje</span>
+              <span
+                class="chip si"
+                title="El objeto es desarrollar, implantar, mantener, dar soporte o evolucionar software, webs, aplicaciones o plataformas (incluido SaaS y asistencia técnica informática centrada en software), o IA."
+                >Sí</span
+              >
+              <span
+                class="chip dudosa"
+                title="Relacionada con software, pero no es trabajo de una agencia de desarrollo: compra o renovación de licencias o suscripciones de productos de terceros sin desarrollo ni implantación, o servicios digitales adyacentes."
+                >Dudosa</span
+              >
+              <span class="leyenda-sep" aria-hidden="true">·</span>
+              <span class="etq-campo">Revisión</span>
+              <span
+                class="chip ok"
+                title="Cada dato extraído se ha comprobado a mano contra el texto del pliego."
+                >Revisado a mano</span
+              >
+              <span
+                class="chip info"
+                title="La IA extrae los datos de los pliegos y se comprueban sin IA contra el anuncio y el texto de los pliegos (importes, baremo que suma 100, lugar de presentación, campos vacíos, prórrogas, duración, cifras que no aparecen en el pliego y fecha de cierre frente al anuncio), con correcciones puntuales a mano marcadas en la ficha."
+                >Verificación automática</span
+              >
+              <span class="leyenda-mas">¿Qué significa?</span>
+            </summary>
           <section class="leyenda-tabla" aria-label="Leyenda">
             <div>
-              <h4>Encaje</h4>
-              <p class="leyenda-intro">Las dos entran en el resultado: el reto pide las relacionadas con software, web o IA. El encaje indica si es trabajo directo para una agencia de desarrollo.</p>
+              <h4>Categoría</h4>
+              <p class="leyenda-intro">
+                Según el objeto principal del contrato (objeto del pliego y
+                CPV), confirmada en la revisión manual. Decide el resultado:
+                entra si tiene alguna de estas tres.
+              </p>
               <dl>
-                <dt><span class="chip si">Sí</span></dt>
-                <dd>El objeto es desarrollar, implantar, mantener, dar soporte o evolucionar software, webs, aplicaciones o plataformas (incluido SaaS y asistencia técnica informática centrada en software), o IA.</dd>
-                <dt><span class="chip dudosa">Dudosa</span></dt>
-                <dd>Relacionada con software, pero no es trabajo de una agencia de desarrollo: compra o renovación de licencias o suscripciones de productos de terceros sin desarrollo ni implantación, o servicios digitales adyacentes.</dd>
+                <dt><span class="chip cat-web">Web</span></dt>
+                <dd>Desarrollo o mantenimiento de webs o portales.</dd>
+                <dt><span class="chip cat-software">Software</span></dt>
+                <dd>
+                  Desarrollo, licencias, mantenimiento o SaaS de un programa o
+                  aplicación.
+                </dd>
+                <dt><span class="chip cat-ia">IA</span></dt>
+                <dd>El objeto del contrato es inteligencia artificial.</dd>
+              </dl>
+              {aRevisar.length > 0 && (
+                <p class="leyenda-intro leyenda-nota">
+                  Las de informática general (<span class="chip cat-servicios_ti">Servicios TI</span>)
+                  o de objeto poco claro (<span class="chip cat-dudosa">Dudosa</span>)
+                  no entran: están en{" "}
+                  <a href="#posible-interes">Posible interés, a revisar</a>.
+                </p>
+              )}
+            </div>
+            <div>
+              <h4>Encaje</h4>
+              <p class="leyenda-intro">
+                Informativo: no decide el resultado. Indica si es trabajo
+                directo para una agencia de desarrollo.
+              </p>
+              <dl>
+                <dt>
+                  <span class="chip si">Sí</span>
+                </dt>
+                <dd>
+                  El objeto es desarrollar, implantar, mantener, dar soporte o
+                  evolucionar software, webs, aplicaciones o plataformas
+                  (incluido SaaS y asistencia técnica informática centrada en
+                  software), o IA.
+                </dd>
+                <dt>
+                  <span class="chip dudosa">Dudosa</span>
+                </dt>
+                <dd>
+                  Relacionada con software, pero no es trabajo de una agencia de
+                  desarrollo: compra o renovación de licencias o suscripciones
+                  de productos de terceros sin desarrollo ni implantación, o
+                  servicios digitales adyacentes.
+                </dd>
               </dl>
             </div>
             <div>
               <h4>Estado de revisión</h4>
               <dl>
-                <dt><span class="chip ok">Revisado a mano</span></dt>
-                <dd>Cada dato extraído se ha comprobado a mano contra el texto del pliego.</dd>
-                <dt><span class="chip info">Verificación automática</span></dt>
-                <dd>La IA extrae los datos de los pliegos y se comprueban sin IA contra el anuncio y el texto de los pliegos (importes, baremo que suma 100, lugar de presentación, campos vacíos, prórrogas, duración, cifras que no aparecen en el pliego y fecha de cierre frente al anuncio), con correcciones puntuales a mano marcadas en la ficha.</dd>
+                <dt>
+                  <span class="chip ok">Revisado a mano</span>
+                </dt>
+                <dd>
+                  Cada dato extraído se ha comprobado a mano contra el texto del
+                  pliego.
+                </dd>
+                <dt>
+                  <span class="chip info">Verificación automática</span>
+                </dt>
+                <dd>
+                  La IA extrae los datos de los pliegos y se comprueban sin IA
+                  contra el anuncio y el texto de los pliegos (importes, baremo
+                  que suma 100, lugar de presentación, campos vacíos, prórrogas,
+                  duración, cifras que no aparecen en el pliego y fecha de
+                  cierre frente al anuncio), con correcciones puntuales a mano
+                  marcadas en la ficha.
+                </dd>
               </dl>
             </div>
           </section>
+          </details>
 
+          {grupos.map((g) => (
+          <>
+          {g.revisar && (
+            <header class="cab cab-revisar" id="posible-interes">
+              <h2>Posible interés, a revisar ({g.lista.length})</h2>
+              <p class="muted">
+                Relacionadas con la informática, pero su objeto principal no
+                es web, software ni IA: informática general (Servicios TI) o
+                un objeto poco claro (Dudosa). No se descartan: cada una
+                lleva el motivo para decidir. No cuentan en los indicadores
+                ni les afectan los filtros.
+              </p>
+            </header>
+          )}
           <div class="tabla-scroll">
-            <table class="listado" id="listado">
+            <table class="listado" id={g.id}>
               <thead>
                 <tr>
-                  <th>Cierre</th><th>Título</th><th>Órgano</th><th class="num">Sin IVA</th>
-                  <th>Plataforma</th><th>Encaje</th><th>Baremo</th>
+                  <th>Cierre</th>
+                  <th>Título</th>
+                  <th>Órgano</th>
+                  <th class="num">Sin IVA</th>
+                  <th>Plataforma</th>
+                  <th>Categoría</th>
+                  <th>Baremo</th>
                 </tr>
               </thead>
               <tbody>
-                {licitaciones.map((l) => {
+                {g.lista.map((l) => {
                   const r = reparto(l);
+                  const cats = ordenCat(l.categoria);
                   const p = l.pliego ?? {};
                   const c = p.cierre ?? {};
                   const pg = p.cuanto_pagan ?? {};
-                  const [etqTxt, etqCls] = ETIQUETA[l.etiqueta] ?? [l.etiqueta, ""];
-                  const [origTxt, origCls] = ORIGEN_DATOS[l.origen_datos] ?? [l.origen_datos, "pend"];
-                  const corregido = (ruta) => l.revision?.corregidos?.includes(ruta);
-                  const avisos = [...(l.revision?.avisos ?? []), ...(l.revision?.avisos_verificacion ?? []).map((t) => ({ texto: t }))];
-                  const texto = [l.titulo, l.organo, l.expediente, l.cpv].join(" ").toLowerCase();
+                  const [etqTxt, etqCls] = ETIQUETA[l.etiqueta] ?? [
+                    l.etiqueta,
+                    "",
+                  ];
+                  const [origTxt, origCls] = ORIGEN_DATOS[l.origen_datos] ?? [
+                    l.origen_datos,
+                    "pend",
+                  ];
+                  const corregido = (ruta) =>
+                    l.revision?.corregidos?.includes(ruta);
+                  const avisos = [
+                    ...(l.revision?.avisos ?? []),
+                    ...(l.revision?.avisos_verificacion ?? []).map((t) => ({
+                      texto: t,
+                    })),
+                  ];
+                  const texto = [l.titulo, l.organo, l.expediente, l.cpv]
+                    .join(" ")
+                    .toLowerCase();
                   return (
                     <>
-                      <tr class="fila" id={ancla(l)} tabindex="0" aria-expanded="false"
-                          data-cierre={cierre(l)} data-plat={l.plataforma} data-etiqueta={l.etiqueta}
-                          data-importe={importe(l, "importe_sin_iva") ?? ""} data-texto={texto}>
+                      <tr
+                        class="fila"
+                        id={ancla(l)}
+                        tabindex="0"
+                        aria-expanded="false"
+                        data-cierre={cierre(l)}
+                        data-plat={l.plataforma}
+                        data-cat={cats.join(" ")}
+                        data-importe={importe(l, "importe_sin_iva") ?? ""}
+                        data-texto={texto}
+                      >
                         <td class="celda-cierre">
-                          <span class="cierre-fecha">{fechaHora(cierre(l)) ?? "—"}</span>
+                          <span class="cierre-fecha">
+                            {fechaHora(cierre(l)) ?? "—"}
+                          </span>
                           <span class="plazo" data-cierre={cierre(l)}></span>
                         </td>
                         <td>
                           <span class="titulo-lic">{l.titulo}</span>
                           <span class="meta">Exp. {l.expediente}</span>
-                          {avisos.length > 0 && <span class="chip aviso">⚠ {avisos.length} aviso{avisos.length > 1 ? "s" : ""}</span>}
+                          {g.revisar && l.motivo_categoria && (
+                            <span class="motivo-cat">{l.motivo_categoria}</span>
+                          )}
+                          {avisos.length > 0 && (
+                            <span class="chip aviso">
+                              ⚠ {avisos.length} aviso
+                              {avisos.length > 1 ? "s" : ""}
+                            </span>
+                          )}
                         </td>
                         <td class="celda-organo">{l.organo}</td>
-                        <td class="num">{eur0(importe(l, "importe_sin_iva")) ?? "—"}</td>
-                        <td><span class="chip plat">{l.plataforma}</span></td>
-                        <td><span class={"chip " + etqCls}>{etqTxt}</span></td>
+                        <td class="num">
+                          {eur0(importe(l, "importe_sin_iva")) ?? "—"}
+                        </td>
+                        <td>
+                          <span class="chip plat">{l.plataforma}</span>
+                        </td>
+                        <td class="celda-cat">
+                          {cats.map((c) => (
+                            <span class={"chip cat-" + c}>
+                              {NOMBRE_CAT[c] ?? c}
+                            </span>
+                          ))}
+                        </td>
                         <td>
                           {r ? (
-                            <div class="reparto" title={`Precio ${r.precio} · Otros ${r.otros}`}>
-                              <div class="barra"><span style={`width:${(r.precio / r.total) * 100}%`}></span></div>
-                              <small>Precio {r.precio} · Otros {r.otros}</small>
+                            <div
+                              class="reparto"
+                              title={`Precio ${r.precio} · Otros ${r.otros}`}
+                            >
+                              <div class="barra">
+                                <span
+                                  style={`width:${(r.precio / r.total) * 100}%`}
+                                ></span>
+                              </div>
+                              <small>
+                                Precio {r.precio} · Otros {r.otros}
+                              </small>
                             </div>
-                          ) : <small class="muted">—</small>}
+                          ) : (
+                            <small class="muted">—</small>
+                          )}
                         </td>
                       </tr>
                       <tr class="detalle" data-de={ancla(l)} hidden>
@@ -232,29 +634,93 @@ const datosA = [
                             <header class="ficha-cab">
                               <div>
                                 <div class="chips">
-                                  <span class={"chip " + etqCls}>{etqTxt}</span>
+                                  {cats.map((c) => (
+                                    <span class={"chip cat-" + c}>
+                                      {NOMBRE_CAT[c] ?? c}
+                                    </span>
+                                  ))}
                                   <span class="chip plat">{l.plataforma}</span>
-                                  <span class={"chip " + origCls}>{origTxt}</span>
-                                  {l.estado && <span class="chip pend">Estado: {l.estado}</span>}
-                                  {l.republicada && <span class="chip rep">Republicada (1.ª publicación {l.primera_publicacion})</span>}
+                                  <span class={"chip " + origCls}>
+                                    {origTxt}
+                                  </span>
+                                  {l.estado && (
+                                    <span class="chip pend">
+                                      Estado: {l.estado}
+                                    </span>
+                                  )}
+                                  {l.republicada && (
+                                    <span class="chip rep">
+                                      Republicada (1.ª publicación{" "}
+                                      {l.primera_publicacion})
+                                    </span>
+                                  )}
                                 </div>
                                 <h3>{l.titulo}</h3>
-                                <p class="meta">{l.organo} · Expediente <strong>{l.expediente}</strong>{l.cpv && <> · CPV {l.cpv}</>}</p>
+                                <p class="meta">
+                                  {l.organo} · Expediente{" "}
+                                  <strong>{l.expediente}</strong>
+                                  {l.cpv && <> · CPV {l.cpv}</>}
+                                </p>
                               </div>
                               <div class="ficha-enlaces">
-                                <a class="boton primario" href={l.enlace} target="_blank" rel="noopener">Ir al anuncio ↗</a>
+                                <a
+                                  class="boton primario"
+                                  href={l.enlace}
+                                  target="_blank"
+                                  rel="noopener"
+                                >
+                                  Ir al anuncio ↗
+                                </a>
                               </div>
                             </header>
 
                             <div class="encaje">
-                              <span class="etq-campo">Encaje</span>
+                              <span class="etq-campo">Categoría</span>
+                              <p>
+                                {cats.length > 0 ? (
+                                  cats.map((c) => (
+                                    <span class={"chip cat-" + c}>
+                                      {NOMBRE_CAT[c] ?? c}
+                                    </span>
+                                  ))
+                                ) : (
+                                  <span class="chip pend">Sin categoría</span>
+                                )}{" "}
+                                {cats.length > 0 &&
+                                  "Confirmada en la revisión manual."}
+                                {g.revisar &&
+                                  " No entra en el resultado: posible interés, a revisar."}
+                              </p>
+                              {l.motivo_categoria && (
+                                <p class="motivo">
+                                  Motivo: {l.motivo_categoria}
+                                </p>
+                              )}
+                              <span class="etq-campo encaje-sep">
+                                Encaje (informativo)
+                              </span>
                               <p>
                                 <span class={"chip " + etqCls}>{etqTxt}</span>{" "}
-                                {l.origen_etiqueta === "manual" ? "Decidido en la revisión manual." : "Propuesto por la IA (sin revisión manual)."}
-                                {l.origen_etiqueta === "manual" && l.etiqueta_ia && l.etiqueta_ia !== l.etiqueta &&
-                                  <> La IA proponía «{NOMBRE_ENCAJE[l.etiqueta_ia] ?? l.etiqueta_ia}».</>}
+                                {l.origen_etiqueta === "manual"
+                                  ? "Decidido en la revisión manual."
+                                  : "Propuesto por la IA (sin revisión manual)."}
+                                {l.origen_etiqueta === "manual" &&
+                                  l.etiqueta_ia &&
+                                  l.etiqueta_ia !== l.etiqueta && (
+                                    <>
+                                      {" "}
+                                      La IA proponía «
+                                      {NOMBRE_ENCAJE[l.etiqueta_ia] ??
+                                        l.etiqueta_ia}
+                                      ».
+                                    </>
+                                  )}
                               </p>
-                              {l.motivo && <p class="motivo">Motivo de la IA: {l.motivo}</p>}
+                              {l.motivo && (
+                                <p class="motivo">
+                                  Motivo de la IA: {l.motivo}
+                                </p>
+                              )}
                             </div>
 
                             {avisos.length > 0 && (
@@ -265,14 +731,41 @@ const datosA = [
                                     <li>
                                       {a.texto}{" "}
                                       {a.doc && doc(l, a.doc) && (
-                                        <a href={doc(l, a.doc) + (a.pagina ? `#page=${a.pagina}` : "")} target="_blank" rel="noopener">
-                                          Ver {a.doc === "anuncio" ? "anuncio" : a.doc}{a.donde ? ` (${a.donde})` : ""} ↗
+                                        <a
+                                          href={
+                                            doc(l, a.doc) +
+                                            (a.pagina
+                                              ? `#page=${a.pagina}`
+                                              : "")
+                                          }
+                                          target="_blank"
+                                          rel="noopener"
+                                        >
+                                          Ver{" "}
+                                          {a.doc === "anuncio"
+                                            ? "anuncio"
+                                            : a.doc}
+                                          {a.donde ? ` (${a.donde})` : ""} ↗
                                         </a>
                                       )}
                                       {a.imagen && (
-                                        <a class="evidencia" href={a.imagen} target="_blank" rel="noopener" title="Abrir a tamaño completo">
-                                          <img src={a.imagen} loading="lazy" alt={`Página ${a.pagina ?? ""} del ${a.doc}`} style={`object-position: center ${a.foco ?? 0}%`} />
-                                          <span>Página {a.pagina} del {a.doc} · clic para ampliar</span>
+                                        <a
+                                          class="evidencia"
+                                          href={a.imagen}
+                                          target="_blank"
+                                          rel="noopener"
+                                          title="Abrir a tamaño completo"
+                                        >
+                                          <img
+                                            src={a.imagen}
+                                            loading="lazy"
+                                            alt={`Página ${a.pagina ?? ""} del ${a.doc}`}
+                                            style={`object-position: center ${a.foco ?? 0}%`}
+                                          />
+                                          <span>
+                                            Página {a.pagina} del {a.doc} · clic
+                                            para ampliar
+                                          </span>
                                         </a>
                                       )}
                                     </li>
@@ -286,89 +779,262 @@ const datosA = [
                                 <section class="bloque">
                                   <h4>Qué piden</h4>
                                   <p>{p.que_piden?.resumen ?? "No consta"}</p>
-                                  {p.que_piden?.fuente && <p class="fuente">Origen: {p.que_piden.fuente}</p>}
+                                  {p.que_piden?.fuente && (
+                                    <p class="fuente">
+                                      Origen: {p.que_piden.fuente}
+                                    </p>
+                                  )}
                                 </section>
 
                                 <section class="bloque">
                                   <h4>Cuánto pagan</h4>
                                   <dl>
-                                    {hay(pg.importe_sin_iva) && <><dt>Presupuesto sin IVA</dt><dd>{eur(pg.importe_sin_iva)}</dd></>}
-                                    {hay(pg.importe_con_iva) && <><dt>Con IVA</dt><dd>{eur(pg.importe_con_iva)}</dd></>}
-                                    {hay(pg.valor_estimado) && <><dt>Valor estimado</dt><dd>{eur(pg.valor_estimado)}</dd></>}
-                                    {Array.isArray(pg.lotes) && pg.lotes.map((x, i) => (
-                                      typeof x === "object" && x !== null
-                                        ? <><dt>Lote {loteNombre(x, i)}</dt><dd>{loteTexto(x)}</dd></>
-                                        : <><dt>Lote {i + 1}</dt><dd>{String(x)}</dd></>
-                                    ))}
-                                    {typeof pg.lotes === "string" && <><dt>Lotes</dt><dd>{pg.lotes}</dd></>}
-                                    {hay(pg.duracion) && <><dt>Duración</dt><dd>{pg.duracion}</dd></>}
-                                    {hay(pg.prorrogas) && <><dt>Prórrogas</dt><dd class={corregido("cuanto_pagan.prorrogas") ? "corregido" : ""}>{pg.prorrogas}</dd></>}
-                                    {hay(pg.forma_pago) && <><dt>Forma de pago</dt><dd>{pg.forma_pago}</dd></>}
+                                    {hay(pg.importe_sin_iva) && (
+                                      <>
+                                        <dt>Presupuesto sin IVA</dt>
+                                        <dd>{eur(pg.importe_sin_iva)}</dd>
+                                      </>
+                                    )}
+                                    {hay(pg.importe_con_iva) && (
+                                      <>
+                                        <dt>Con IVA</dt>
+                                        <dd>{eur(pg.importe_con_iva)}</dd>
+                                      </>
+                                    )}
+                                    {hay(pg.valor_estimado) && (
+                                      <>
+                                        <dt>Valor estimado</dt>
+                                        <dd>{eur(pg.valor_estimado)}</dd>
+                                      </>
+                                    )}
+                                    {Array.isArray(pg.lotes) &&
+                                      pg.lotes.map((x, i) =>
+                                        typeof x === "object" && x !== null ? (
+                                          <>
+                                            <dt>Lote {loteNombre(x, i)}</dt>
+                                            <dd>{loteTexto(x)}</dd>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <dt>Lote {i + 1}</dt>
+                                            <dd>{String(x)}</dd>
+                                          </>
+                                        ),
+                                      )}
+                                    {typeof pg.lotes === "string" && (
+                                      <>
+                                        <dt>Lotes</dt>
+                                        <dd>{pg.lotes}</dd>
+                                      </>
+                                    )}
+                                    {hay(pg.duracion) && (
+                                      <>
+                                        <dt>Duración</dt>
+                                        <dd>{pg.duracion}</dd>
+                                      </>
+                                    )}
+                                    {hay(pg.prorrogas) && (
+                                      <>
+                                        <dt>Prórrogas</dt>
+                                        <dd
+                                          class={
+                                            corregido("cuanto_pagan.prorrogas")
+                                              ? "corregido"
+                                              : ""
+                                          }
+                                        >
+                                          {pg.prorrogas}
+                                        </dd>
+                                      </>
+                                    )}
+                                    {hay(pg.forma_pago) && (
+                                      <>
+                                        <dt>Forma de pago</dt>
+                                        <dd>{pg.forma_pago}</dd>
+                                      </>
+                                    )}
                                   </dl>
-                                  {pg.fuente && <p class="fuente">Origen: {pg.fuente}</p>}
+                                  {pg.fuente && (
+                                    <p class="fuente">Origen: {pg.fuente}</p>
+                                  )}
                                 </section>
 
                                 <section class="bloque">
                                   <h4>Cierre</h4>
-                                  <p class="cierre-grande">{fechaHora(cierre(l)) ?? "Sin fecha"}</p>
-                                  {c.etiqueta && <p><span class="chip info">{c.etiqueta}</span></p>}
-                                  {c.calculo && <p><span class="etq-campo">Nota</span> {c.calculo}</p>}
-                                  {c.regla && <p><span class="etq-campo">Regla del pliego</span> {c.regla}</p>}
-                                  <p class={corregido("cierre.lugar") ? "corregido" : ""}><span class="etq-campo">Dónde se presenta</span> {c.lugar ?? "No consta"}</p>
-                                  {c.requisitos_destacados && <p><span class="etq-campo">Requisitos</span> {c.requisitos_destacados}</p>}
-                                  {c.fuente && <p class="fuente">Origen: {c.fuente}</p>}
+                                  <p class="cierre-grande">
+                                    {fechaHora(cierre(l)) ?? "Sin fecha"}
+                                  </p>
+                                  {c.etiqueta && (
+                                    <p>
+                                      <span class="chip info">
+                                        {c.etiqueta}
+                                      </span>
+                                    </p>
+                                  )}
+                                  {c.calculo && (
+                                    <p>
+                                      <span class="etq-campo">Nota</span>{" "}
+                                      {c.calculo}
+                                    </p>
+                                  )}
+                                  {c.regla && (
+                                    <p>
+                                      <span class="etq-campo">
+                                        Regla del pliego
+                                      </span>{" "}
+                                      {c.regla}
+                                    </p>
+                                  )}
+                                  <p
+                                    class={
+                                      corregido("cierre.lugar")
+                                        ? "corregido"
+                                        : ""
+                                    }
+                                  >
+                                    <span class="etq-campo">
+                                      Dónde se presenta
+                                    </span>{" "}
+                                    {c.lugar ?? "No consta"}
+                                  </p>
+                                  {c.requisitos_destacados && (
+                                    <p>
+                                      <span class="etq-campo">Requisitos</span>{" "}
+                                      {c.requisitos_destacados}
+                                    </p>
+                                  )}
+                                  {c.fuente && (
+                                    <p class="fuente">Origen: {c.fuente}</p>
+                                  )}
                                 </section>
 
                                 <section class="bloque ancho">
                                   <h4>Baremo</h4>
                                   <div class="tabla-scroll">
                                     <table class="baremo">
-                                      <thead><tr><th>Criterio</th><th class="num">Puntos</th><th>Cómo se calcula</th></tr></thead>
+                                      <thead>
+                                        <tr>
+                                          <th>Criterio</th>
+                                          <th class="num">Puntos</th>
+                                          <th>Cómo se calcula</th>
+                                        </tr>
+                                      </thead>
                                       <tbody>
                                         {(p.baremo?.tabla ?? []).map((f) => {
-                                          const anormal = RE_ANORMAL.test(f.criterio ?? "");
-                                          const corr = (anormal && corregido("baremo.anormalidad")) ||
-                                            l.revision?.corregidos?.some((k) => k.startsWith("baremo.criterio:") &&
-                                              (f.criterio ?? "").toLowerCase().startsWith(k.slice(16).toLowerCase()));
+                                          const anormal = RE_ANORMAL.test(
+                                            f.criterio ?? "",
+                                          );
+                                          const corr =
+                                            (anormal &&
+                                              corregido(
+                                                "baremo.anormalidad",
+                                              )) ||
+                                            l.revision?.corregidos?.some(
+                                              (k) =>
+                                                k.startsWith(
+                                                  "baremo.criterio:",
+                                                ) &&
+                                                (f.criterio ?? "")
+                                                  .toLowerCase()
+                                                  .startsWith(
+                                                    k.slice(16).toLowerCase(),
+                                                  ),
+                                            );
                                           return (
-                                            <tr class={anormal ? "fila-anormal" : ""}>
+                                            <tr
+                                              class={
+                                                anormal ? "fila-anormal" : ""
+                                              }
+                                            >
                                               <td>{f.criterio}</td>
-                                              <td class="num">{f.puntos ?? "—"}</td>
-                                              <td class={corr ? "corregido" : ""}>{f.como_se_calcula ?? "No consta"}</td>
+                                              <td class="num">
+                                                {f.puntos ?? "—"}
+                                              </td>
+                                              <td
+                                                class={corr ? "corregido" : ""}
+                                              >
+                                                {f.como_se_calcula ??
+                                                  "No consta"}
+                                              </td>
                                             </tr>
                                           );
                                         })}
                                       </tbody>
                                     </table>
                                   </div>
-                                  {p.baremo?.fuente && <p class="fuente">Origen: {p.baremo.fuente}</p>}
+                                  {p.baremo?.fuente && (
+                                    <p class="fuente">
+                                      Origen: {p.baremo.fuente}
+                                    </p>
+                                  )}
                                 </section>
                               </div>
                             ) : (
-                              <p class="vacio">Pliegos pendientes de analizar.</p>
+                              <p class="vacio">
+                                Pliegos pendientes de analizar.
+                              </p>
                             )}
 
                             <footer class="ficha-pie">
                               <div class="documentos">
                                 <span class="etq-campo">Documentos</span>
-                                <a href={l.enlace} target="_blank" rel="noopener">Anuncio ↗</a>
+                                <a
+                                  href={l.enlace}
+                                  target="_blank"
+                                  rel="noopener"
+                                >
+                                  Anuncio ↗
+                                </a>
                                 {docsOrdenados(l).map((d) => (
-                                  <a href={d.url} target="_blank" rel="noopener" title={d.nombre}>
-                                    {d.tipo}: {d.nombre} ↗{ORIGEN_DOC[d.origen] && <small class="origen-doc"> ({ORIGEN_DOC[d.origen]})</small>}
+                                  <a
+                                    href={d.url}
+                                    target="_blank"
+                                    rel="noopener"
+                                    title={d.nombre}
+                                  >
+                                    {d.tipo}: {d.nombre} ↗
+                                    {ORIGEN_DOC[d.origen] && (
+                                      <small class="origen-doc">
+                                        {" "}
+                                        ({ORIGEN_DOC[d.origen]})
+                                      </small>
+                                    )}
                                   </a>
                                 ))}
                               </div>
-                              {l.pliegos?.detalle && <p class="nota-pliegos">{l.pliegos.detalle}</p>}
-                              {(l.revision?.cifras_confirmadas ?? []).map((x) => (
-                                <p class="nota-pliegos">Cifra confirmada a mano: {x.valor} — {x.nota}</p>
-                              ))}
+                              {l.pliegos?.detalle && (
+                                <p class="nota-pliegos">{l.pliegos.detalle}</p>
+                              )}
+                              {(l.revision?.cifras_confirmadas ?? []).map(
+                                (x) => (
+                                  <p class="nota-pliegos">
+                                    Cifra confirmada a mano: {x.valor} —{" "}
+                                    {x.nota}
+                                  </p>
+                                ),
+                              )}
                               {p.observaciones && (
                                 <details class="obs">
-                                  <summary>Observaciones de la extracción automática</summary>
-                                  <p class={corregido("observaciones") ? "corregido" : ""}>{p.observaciones}</p>
+                                  <summary>
+                                    Observaciones de la extracción automática
+                                  </summary>
+                                  <p
+                                    class={
+                                      corregido("observaciones")
+                                        ? "corregido"
+                                        : ""
+                                    }
+                                  >
+                                    {p.observaciones}
+                                  </p>
                                 </details>
                               )}
-                              {l.revision?.corregidos?.length > 0 && <p class="leyenda"><span class="marca-corregido"></span> Campo corregido en la revisión humana</p>}
+                              {l.revision?.corregidos?.length > 0 && (
+                                <p class="leyenda">
+                                  <span class="marca-corregido"></span> Campo
+                                  corregido en la revisión humana
+                                </p>
+                              )}
                             </footer>
                           </article>
                         </td>
@@ -379,48 +1045,142 @@ const datosA = [
               </tbody>
             </table>
           </div>
-          <p class="sin-resultados" id="sin-resultados" hidden>Ninguna licitación cumple los filtros.</p>
+          {!g.revisar && (
+            <p class="sin-resultados" id="sin-resultados" hidden>
+              Ninguna licitación cumple los filtros.
+            </p>
+          )}
+          </>
+          ))}
           <p class="pie">
-            Generado el {datos.generado.replace("T", " ").slice(0, 16)}. Las fechas de cierre son las verificadas contra el
-            anuncio oficial; compruébalas siempre en el anuncio antes de presentar oferta.
+            Generado el {datos.generado.replace("T", " ").slice(0, 16)}. Las
+            fechas de cierre son las verificadas contra el anuncio oficial;
+            compruébalas siempre en el anuncio antes de presentar oferta.
           </p>
         </section>
 
-        <section class="pestana" id="pestana-como" hidden><h1>Cómo funciona</h1><p class="muted">En preparación.</p></section>
+        <section class="pestana" id="pestana-como" hidden>
+          <h1>Cómo funciona</h1>
+          <p class="muted">En preparación.</p>
+        </section>
         <section class="pestana" id="pestana-calidad" hidden>
           <header class="cab">
             <h1>Calidad</h1>
-            <p class="muted">Cómo se llega a las {emb.resultado} licitaciones del resultado y con qué se ha contrastado.</p>
+            <p class="muted">
+              Cómo se llega a las {emb.resultado} licitaciones del resultado y
+              con qué se ha contrastado.
+            </p>
           </header>
 
           <div class="calidad-grid">
             <section class="tarjeta">
               <h2>Embudo</h2>
               <ol class="embudo-pasos">
-                <li><b>{n(emb.publicadas)}</b><div>publicadas el {fechaObjetivoCorta}<small>Con anuncio de licitación o de pliegos ese día, en cualquier estado salvo anulada.</small></div></li>
-                {emb.vigentes != null && <li><b>{n(emb.vigentes)}</b><div>con el plazo de presentación abierto ese día<small>Se excluyen {n(emb.plazo_vencido)} cuyo plazo terminó antes del {fechaObjetivoCorta}.</small></div></li>}
-                <li><b>{n(emb.candidatas)}</b><div>candidatas<small>CPV de servicios TI (72) o de paquetes de software (48), o palabras clave en el título; y presupuesto sin IVA inferior a 70.000 €.</small></div></li>
-                <li><b>{n(emb.resultado)}</b><div>en el resultado<small>Encaje «sí» ({emb.si}) o «dudosa» ({emb.dudosas}) tras la clasificación.</small></div></li>
+                <li>
+                  <b>{n(emb.publicadas)}</b>
+                  <div>
+                    publicadas el {fechaObjetivoCorta}
+                    <small>
+                      Con anuncio de licitación o de pliegos ese día, en
+                      cualquier estado salvo anulada.
+                    </small>
+                  </div>
+                </li>
+                {emb.vigentes != null && (
+                  <li>
+                    <b>{n(emb.vigentes)}</b>
+                    <div>
+                      con el plazo de presentación abierto ese día
+                      <small>
+                        Se excluyen {n(emb.plazo_vencido)} cuyo plazo terminó
+                        antes del {fechaObjetivoCorta}.
+                      </small>
+                    </div>
+                  </li>
+                )}
+                <li>
+                  <b>{n(emb.candidatas)}</b>
+                  <div>
+                    candidatas
+                    <small>
+                      CPV de servicios TI (72) o de paquetes de software (48), o
+                      palabras clave en el título; y presupuesto sin IVA
+                      inferior a 70.000 €.
+                    </small>
+                  </div>
+                </li>
+                {emb.relacionadas != null && (
+                  <li>
+                    <b>{n(emb.relacionadas)}</b>
+                    <div>
+                      relacionadas con la informática
+                      <small>
+                        Encaje «sí» ({emb.si}) o «dudosa» ({emb.dudosas}) tras la
+                        clasificación; se descartan {emb.no} ajenas (obras,
+                        suministros, eventos…).
+                      </small>
+                    </div>
+                  </li>
+                )}
+                <li>
+                  <b>{n(emb.resultado)}</b>
+                  <div>
+                    en el resultado
+                    <small>
+                      Objeto principal Web, Software o IA, confirmado en la
+                      revisión manual.
+                      {emb.a_revisar > 0 && (
+                        <>
+                          {" "}
+                          Otras {emb.a_revisar} (Servicios TI o dudosas) quedan
+                          en «Posible interés, a revisar».
+                        </>
+                      )}
+                    </small>
+                  </div>
+                </li>
               </ol>
             </section>
 
             {consultas.length > 0 && (
               <section class="tarjeta">
                 <h2>Consultas al buscador oficial</h2>
-                <p class="muted">Buscador de la PLACSP: fecha de publicación {fechaObjetivoCorta} y estado «Publicada».</p>
+                <p class="muted">
+                  Buscador de la PLACSP: fecha de publicación{" "}
+                  {fechaObjetivoCorta} y estado «Publicada».
+                </p>
                 <table class="consultas">
-                  <thead><tr><th>Consulta</th><th>Filtro</th><th class="num">Total</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th>Consulta</th>
+                      <th>Filtro</th>
+                      <th class="num">Total</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {consultas.map((c) => (
-                      <tr><td>{c.fecha_hora}</td><td>{c.filtro}</td><td class="num">{n(c.total)}</td></tr>
+                      <tr>
+                        <td>{c.fecha_hora}</td>
+                        <td>{c.filtro}</td>
+                        <td class="num">{n(c.total)}</td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
                 <p class="nota">
-                  El filtro «Publicada» mira el estado actual de cada licitación: cuando una pasa a evaluación o se
-                  adjudica deja de contar, por eso el total baja con los días. El resultado de este panel no cambia,
-                  porque se fija en lo publicado el {fechaObjetivoCorta}.
-                  {emb.publicadas_criterio_buscador != null && <> Con el mismo criterio que el buscador (estado «Publicada» y cualquier anuncio ese día), los datos del feed dan {n(emb.publicadas_criterio_buscador)}.</>}
+                  El filtro «Publicada» mira el estado actual de cada
+                  licitación: cuando una pasa a evaluación o se adjudica deja de
+                  contar, por eso el total baja con los días. El resultado de
+                  este panel no cambia, porque se fija en lo publicado el{" "}
+                  {fechaObjetivoCorta}.
+                  {emb.publicadas_criterio_buscador != null && (
+                    <>
+                      {" "}
+                      Con el mismo criterio que el buscador (estado «Publicada»
+                      y cualquier anuncio ese día), los datos del feed dan{" "}
+                      {n(emb.publicadas_criterio_buscador)}.
+                    </>
+                  )}
                 </p>
               </section>
             )}
@@ -429,22 +1189,40 @@ const datosA = [
           {cob && (
             <section class="tarjeta">
               <h2>Cobertura</h2>
-              <p class="muted">Las {n(cob.total)} licitaciones vigentes del {fechaObjetivoCorta}, por plataforma: la PLACSP y las {cob.autonomicas} plataformas autonómicas de su feed de agregadas.</p>
+              <p class="muted">
+                Las {n(cob.total)} licitaciones vigentes del{" "}
+                {fechaObjetivoCorta}, por plataforma: la PLACSP y las{" "}
+                {cob.autonomicas} plataformas autonómicas de su feed de
+                agregadas.
+              </p>
               <ul class="cobertura-barras">
                 {Object.entries(cob.por_plataforma).map(([p, v]) => (
                   <li>
                     <span class="cob-nombre">{p}</span>
-                    <span class="cob-barra"><span style={`width:${(Number(v) / maxPlat) * 100}%`}></span></span>
+                    <span class="cob-barra">
+                      <span
+                        style={`width:${(Number(v) / maxPlat) * 100}%`}
+                      ></span>
+                    </span>
                     <span class="cob-n">{n(Number(v))}</span>
                   </li>
                 ))}
               </ul>
               <p class="nota">{cob.nota}</p>
-              {descarga && <p><a class="enlace-descarga" href={descarga.fichero} download>Descargar las {n(descarga.filas)} licitaciones del día (CSV)</a></p>}
+              {descarga && (
+                <p>
+                  <a class="enlace-descarga" href={descarga.fichero} download>
+                    Descargar las {n(descarga.filas)} licitaciones del día (CSV)
+                  </a>
+                </p>
+              )}
             </section>
           )}
         </section>
-        <section class="pestana" id="pestana-cataluna" hidden><h1>Scraping Cataluña</h1><p class="muted">En preparación.</p></section>
+        <section class="pestana" id="pestana-cataluna" hidden>
+          <h1>Scraping Cataluña</h1>
+          <p class="muted">En preparación.</p>
+        </section>
       </main>
     </div>
 
@@ -452,108 +1230,192 @@ const datosA = [
       (() => {
         const ahora = new Date();
         const DIA = 86400000;
+        // filas: las del resultado (filtros y KPIs); todasFilas: también las
+        // de «Posible interés, a revisar» (fichas desplegables y plazo)
         const filas = [...document.querySelectorAll("#listado tr.fila")];
-        const detalleDe = (fila) => document.querySelector(`tr.detalle[data-de="${fila.id}"]`);
-        const fechaDe = (fila) => (fila.dataset.cierre ? new Date(fila.dataset.cierre) : null);
-        const abierta = (fila) => { const f = fechaDe(fila); return f !== null && f >= ahora; };
+        const todasFilas = [
+          ...document.querySelectorAll("table.listado tr.fila"),
+        ];
+        const detalleDe = (fila) =>
+          document.querySelector(`tr.detalle[data-de="${fila.id}"]`);
+        const fechaDe = (fila) =>
+          fila.dataset.cierre ? new Date(fila.dataset.cierre) : null;
+        const abierta = (fila) => {
+          const f = fechaDe(fila);
+          return f !== null && f >= ahora;
+        };
 
         // Estado del plazo, calculado en el navegador (siempre actual)
         document.querySelectorAll(".plazo[data-cierre]").forEach((el) => {
           const v = el.getAttribute("data-cierre");
           if (!v) return;
           const cierre = new Date(v);
-          const dias = Math.ceil((new Date(cierre.toDateString()) - new Date(ahora.toDateString())) / DIA);
+          const dias = Math.ceil(
+            (new Date(cierre.toDateString()) - new Date(ahora.toDateString())) /
+              DIA,
+          );
           let txt, cls;
-          if (cierre < ahora) { txt = "Cerrada"; cls = "cerrada"; }
-          else if (dias === 0) { txt = "Cierra hoy"; cls = "urgente"; }
-          else if (dias === 1) { txt = "Cierra mañana"; cls = "urgente"; }
-          else if (dias <= 7) { txt = `Quedan ${dias} días`; cls = "pronto"; }
-          else { txt = `Quedan ${dias} días`; cls = "abierta"; }
+          if (cierre < ahora) {
+            txt = "Cerrada";
+            cls = "cerrada";
+          } else if (dias === 0) {
+            txt = "Cierra hoy";
+            cls = "urgente";
+          } else if (dias === 1) {
+            txt = "Cierra mañana";
+            cls = "urgente";
+          } else if (dias <= 7) {
+            txt = `Quedan ${dias} días`;
+            cls = "pronto";
+          } else {
+            txt = `Quedan ${dias} días`;
+            cls = "abierta";
+          }
           el.textContent = txt;
           el.classList.add(cls);
         });
 
         // Ficha desplegable: solo una abierta; #expediente en la URL
-        const cerrarTodas = () => filas.forEach((f) => {
-          f.setAttribute("aria-expanded", "false"); f.classList.remove("abierta-ficha");
-          detalleDe(f).hidden = true;
-        });
+        const cerrarTodas = () =>
+          todasFilas.forEach((f) => {
+            f.setAttribute("aria-expanded", "false");
+            f.classList.remove("abierta-ficha");
+            detalleDe(f).hidden = true;
+          });
         const abrir = (fila, desplazar) => {
           cerrarTodas();
-          fila.setAttribute("aria-expanded", "true"); fila.classList.add("abierta-ficha");
+          fila.setAttribute("aria-expanded", "true");
+          fila.classList.add("abierta-ficha");
           detalleDe(fila).hidden = false;
           history.replaceState(null, "", "#" + fila.id);
           if (desplazar) fila.scrollIntoView({ block: "start" });
         };
         const alternar = (fila) => {
           if (fila.getAttribute("aria-expanded") === "true") {
-            cerrarTodas(); history.replaceState(null, "", location.pathname + location.search);
+            cerrarTodas();
+            history.replaceState(null, "", location.pathname + location.search);
           } else abrir(fila, false);
         };
-        filas.forEach((fila) => {
-          fila.addEventListener("click", (e) => { if (!e.target.closest("a")) alternar(fila); });
-          fila.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternar(fila); } });
+        todasFilas.forEach((fila) => {
+          fila.addEventListener("click", (e) => {
+            if (!e.target.closest("a")) alternar(fila);
+          });
+          fila.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              alternar(fila);
+            }
+          });
         });
 
         // Filtros y KPIs
         const fAbiertas = document.getElementById("f-abiertas");
-        const fEtiquetas = [...document.querySelectorAll(".f-etiqueta")];
+        const fCats = [...document.querySelectorAll(".f-cat")];
         const fPlat = document.getElementById("f-plataforma");
         const fTexto = document.getElementById("f-texto");
-        const eur0 = (v) => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
-        const fechaHora = (d) => d.toLocaleDateString("es-ES", { day: "2-digit", month: "short" }) + " · " +
+        const fechaHora = (d) =>
+          d.toLocaleDateString("es-ES", { day: "2-digit", month: "short" }) +
+          " · " +
           d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
         const aplicar = () => {
-          const etiquetas = fEtiquetas.filter((x) => x.checked).map((x) => x.value);
+          const cats = fCats.filter((x) => x.checked).map((x) => x.value);
           const texto = fTexto.value.trim().toLowerCase();
           const visibles = [];
           filas.forEach((fila) => {
-            const ok = (!fAbiertas.checked || abierta(fila)) &&
-              etiquetas.includes(fila.dataset.etiqueta) &&
+            const ok =
+              (!fAbiertas.checked || abierta(fila)) &&
+              // entra si alguna de sus categorías está marcada
+              fila.dataset.cat.split(" ").some((c) => cats.includes(c)) &&
               (!fPlat.value || fila.dataset.plat === fPlat.value) &&
               (!texto || fila.dataset.texto.includes(texto));
             fila.classList.toggle("oculto", !ok);
-            if (!ok && fila.getAttribute("aria-expanded") === "true") cerrarTodas();
+            if (!ok && fila.getAttribute("aria-expanded") === "true")
+              cerrarTodas();
             if (ok) visibles.push(fila);
           });
-          document.getElementById("k-total").textContent = visibles.length;
-          document.getElementById("k-importe").textContent =
-            eur0(visibles.reduce((s, f) => s + (Number(f.dataset.importe) || 0), 0));
-          const abiertas = visibles.filter(abierta);
-          document.getElementById("k-abiertas").textContent = abiertas.length;
-          const proxima = abiertas.map(fechaDe).sort((a, b) => a - b)[0];
-          document.getElementById("k-proximo").textContent = proxima ? fechaHora(proxima) : "—";
-          document.getElementById("sin-resultados").hidden = visibles.length > 0;
+          // KPIs: Inicio (k-) siempre sobre todo el resultado; Resultado (r-)
+          // sobre lo filtrado. Las de «a revisar» no cuentan.
+          const pintarKpis = (lista, pre) => {
+            const fijar = (id, v) => {
+              const el = document.getElementById(pre + id);
+              if (el) el.textContent = v;
+            };
+            fijar("total", lista.length);
+            const abiertas = lista.filter(abierta);
+            // Abiertas que cierran hoy o en los próximos 7 días naturales
+            // (mismo cálculo de días que la etiqueta de plazo de la tabla)
+            const hoy = new Date(ahora.toDateString());
+            fijar(
+              "semana",
+              abiertas.filter((f) => {
+                const c = fechaDe(f);
+                return (new Date(c.toDateString()) - hoy) / DIA <= 7;
+              }).length,
+            );
+            document.getElementById(pre + "abiertas").textContent =
+              abiertas.length;
+            const proxima = abiertas.map(fechaDe).sort((a, b) => a - b)[0];
+            document.getElementById(pre + "proximo").textContent = proxima
+              ? fechaHora(proxima)
+              : "—";
+          };
+          pintarKpis([...filas], "k-");
+          pintarKpis(visibles, "r-");
+          document.getElementById("sin-resultados").hidden =
+            visibles.length > 0;
         };
-        [fAbiertas, fPlat, ...fEtiquetas].forEach((el) => el.addEventListener("change", aplicar));
+        [fAbiertas, fPlat, ...fCats].forEach((el) =>
+          el.addEventListener("change", aplicar),
+        );
         fTexto.addEventListener("input", aplicar);
         document.getElementById("f-limpiar").addEventListener("click", () => {
-          fAbiertas.checked = false; fEtiquetas.forEach((x) => (x.checked = true)); fPlat.value = ""; fTexto.value = "";
+          fAbiertas.checked = false;
+          fCats.forEach((x) => (x.checked = true));
+          fPlat.value = "";
+          fTexto.value = "";
           aplicar();
         });
 
         // Pestañas de la barra lateral
         const irPestana = (nombre) => {
-          document.querySelectorAll(".nav-item").forEach((x) => x.classList.toggle("activo", x.dataset.pestana === nombre));
-          document.querySelectorAll(".pestana").forEach((p) => (p.hidden = p.id !== "pestana-" + nombre));
+          document
+            .querySelectorAll(".nav-item")
+            .forEach((x) =>
+              x.classList.toggle("activo", x.dataset.pestana === nombre),
+            );
+          document
+            .querySelectorAll(".pestana")
+            .forEach((p) => (p.hidden = p.id !== "pestana-" + nombre));
+          document.body.classList.toggle("en-inicio", nombre === "inicio");
           const conFiltros = nombre === "resultado";
           document.getElementById("lateral").hidden = !conFiltros;
-          document.getElementById("app").classList.toggle("sin-lateral", !conFiltros);
+          document
+            .getElementById("app")
+            .classList.toggle("sin-lateral", !conFiltros);
           cerrarMenu();
           window.scrollTo(0, 0);
         };
-        document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => irPestana(b.dataset.pestana)));
-        document.querySelectorAll("[data-ir-pestana]").forEach((a) => a.addEventListener("click", (e) => {
-          e.preventDefault();
-          irPestana(a.dataset.irPestana);
-          history.replaceState(null, "", "#" + a.dataset.irPestana);
-        }));
+        document
+          .querySelectorAll(".nav-item")
+          .forEach((b) =>
+            b.addEventListener("click", () => irPestana(b.dataset.pestana)),
+          );
+        document.querySelectorAll("[data-ir-pestana]").forEach((a) =>
+          a.addEventListener("click", (e) => {
+            e.preventDefault();
+            irPestana(a.dataset.irPestana);
+            history.replaceState(null, "", "#" + a.dataset.irPestana);
+          }),
+        );
 
         // Menú plegable en móvil
         const botonMenu = document.getElementById("boton-menu");
         const lateral = document.getElementById("lateral");
-        const cerrarMenu = () => { lateral.classList.remove("desplegado"); botonMenu.setAttribute("aria-expanded", "false"); };
+        const cerrarMenu = () => {
+          lateral.classList.remove("desplegado");
+          botonMenu.setAttribute("aria-expanded", "false");
+        };
         botonMenu.addEventListener("click", () => {
           const abiertoMenu = lateral.classList.toggle("desplegado");
           botonMenu.setAttribute("aria-expanded", String(abiertoMenu));
@@ -562,9 +1424,16 @@ const datosA = [
         aplicar();
         // #expediente en la URL: abre esa fila
         const ancla = decodeURIComponent(location.hash.slice(1));
-        if (document.getElementById("pestana-" + ancla)) irPestana(ancla);
         const objetivo = ancla && document.getElementById(ancla);
-        if (objetivo && objetivo.classList.contains("fila")) abrir(objetivo, true);
+        if (document.getElementById("pestana-" + ancla)) irPestana(ancla);
+        else if (objetivo && objetivo.closest(".pestana"))
+          // fila o sección dentro de una pestaña (p. ej. #posible-interes)
+          irPestana(objetivo.closest(".pestana").id.replace("pestana-", ""));
+        else irPestana("inicio");
+        if (objetivo && objetivo.classList.contains("fila"))
+          abrir(objetivo, true);
+        else if (objetivo && objetivo.closest(".pestana"))
+          objetivo.scrollIntoView({ block: "start" });
       })();
     </script>
   </body>

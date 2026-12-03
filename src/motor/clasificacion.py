@@ -25,9 +25,15 @@ log = logging.getLogger(__name__)
 ETIQUETAS = ("si", "dudosa", "no")
 SIN_RESPUESTA = "SIN RESPUESTA"
 
-# Resultado del reto: todas las licitaciones relacionadas con web, software o
-# IA, es decir, "si" + "dudosa". La etiqueta no excluye: solo informa del
-# encaje (trabajo de una agencia de desarrollo frente a software de terceros).
+# Relacionadas: "si" + "dudosa" (en_resultado = True). Solo el "no" excluye;
+# entre "si" y "dudosa" la etiqueta informa del encaje (trabajo de una agencia
+# de desarrollo frente a software de terceros) y no decide el resultado.
+# Pliegos, recorte, extracción y verificación trabajan sobre las relacionadas.
+#
+# El resultado del reto lo decide después la CATEGORÍA del objeto principal
+# (revision/referencia.csv, columna categoria, confirmada a mano): entran las
+# Web, Software o IA; las de Servicios TI o dudosas van a "Posible interés, a
+# revisar" (motor.exportacion).
 #
 # Regla para las dudosas (revisión manual, revision/referencia.csv): entran si
 # el OBJETO PRINCIPAL es software o web (producto, licencia, desarrollo,
