@@ -1730,35 +1730,66 @@ const datosA = [
             </div>
           </details>
 
-          <!-- Principios -->
-          <section class="principios">
-            <h2>Principios</h2>
+          <!-- Buenas prácticas aplicadas -->
+          <section class="principios practicas">
+            <h2>Buenas prácticas aplicadas</h2>
             <ul>
-              <li>
+              <li class="practica-fuente">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" /><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12" /></svg>
+                <h3>Fuente oficial primero</h3>
                 <p>
-                  <strong>Datos abiertos donde existen;</strong> scraping solo
-                  donde el robots.txt lo permite.
+                  Antes de rastrear nada se buscó una vía oficial: los datos
+                  abiertos de Hacienda. El scraping solo se usa donde aporta
+                  algo y el robots.txt lo permite.
                 </p>
               </li>
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></svg>
-                <p>
-                  <strong>La IA entra en dos puntos</strong> y siempre sobre lo
-                  nuevo.
-                </p>
+              <li class="practica-descarga">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6z" /><path d="M12 8v6.5M9.2 11.8L12 14.6l2.8-2.8" /></svg>
+                <h3>Descarga respetuosa</h3>
+                <ul class="practica-lista">
+                  <li>
+                    El robots.txt de cada servidor se lee con robotparser y
+                    nuestro User-Agent antes de descargar; si no se puede leer,
+                    ese servidor se salta.
+                  </li>
+                  <li>
+                    Única excepción, declarada: la PLACSP tiene{" "}
+                    <code>Disallow: /</code>, pero sus pliegos se descargan
+                    desde los enlaces de su feed de datos abiertos, publicado
+                    para reutilizarse, uno a uno y anotado en el registro.
+                  </li>
+                  <li>
+                    User-Agent con contacto, una petición a la vez y 3 s entre
+                    peticiones al mismo servidor (o su Crawl-delay si es mayor).
+                  </li>
+                  <li>
+                    En contractaciopublica.cat, solo de 18:00 a 07:00 (su
+                    Visit-time); fuera de la franja se deja para la siguiente
+                    ejecución.
+                  </li>
+                  <li>
+                    Un fichero ya descargado no se vuelve a pedir, y cada
+                    documento queda registrado con su huella SHA-256.
+                  </li>
+                </ul>
               </li>
-              <li>
+              <li class="practica-traza">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4" /><path d="M9.5 14.5l2 2 3.5-4" /></svg>
+                <h3>Trazabilidad</h3>
                 <p>
-                  <strong>Nada inventado:</strong> lo que no consta en el pliego
-                  aparece como «No consta».
+                  Cada dato de la ficha cita su documento y su página. Si el
+                  pliego no lo dice, aparece como «No consta». Las correcciones
+                  humanas se guardan aparte y se aplican sobre una copia: la
+                  extracción original nunca se sobrescribe.
                 </p>
               </li>
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></svg>
+              <li class="practica-ia">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></svg>
+                <h3>IA con control</h3>
                 <p>
-                  <strong>La IA propone y una persona decide.</strong>
+                  La IA solo entra en dos pasos, siempre sobre texto recortado
+                  y solo con lo nuevo. Una verificación sin IA marca lo dudoso,
+                  y una persona decide.
                 </p>
               </li>
             </ul>

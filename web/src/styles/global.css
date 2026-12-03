@@ -789,3 +789,19 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
   .saas-col-nucleo .saas-pieza { flex: 1; }
   .saas-col-nucleo .saas-flecha-v { width: 2rem; height: auto; transform: none; }
 }
+
+/* «Cómo funciona» · Buenas prácticas aplicadas: mismas tarjetas que Principios;
+   «Descarga respetuosa» (la más larga) ocupa la columna derecha entera */
+.practicas > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "fuente descarga" "traza descarga" "ia descarga"; }
+.practica-fuente { grid-area: fuente; }
+.practica-descarga { grid-area: descarga; }
+.practica-traza { grid-area: traza; }
+.practica-ia { grid-area: ia; }
+.practicas h3 { margin: 0 0 0.45rem; font-size: 1.02rem; font-weight: 600; color: #fff; }
+.practicas .practica-lista { display: grid; gap: 0.6rem; margin: 0; padding: 0 0 0 1.1rem; list-style: disc; grid-template-columns: none; }
+.practicas .practica-lista li { padding: 0; border: 0; border-radius: 0; background: none; font-size: 0.95rem; line-height: 1.5; color: rgba(232,237,243,.75); }
+.practicas .practica-lista li::marker { color: #8cc4ff; }
+.practicas code { font: 0.85em ui-monospace, Menlo, monospace; background: rgba(255,255,255,.1); color: #fff; padding: 0.05rem 0.35rem; border-radius: 4px; }
+@media (max-width: 760px) {
+  .practicas > ul { grid-template-columns: minmax(0, 1fr); grid-template-areas: "fuente" "descarga" "traza" "ia"; }
+}
