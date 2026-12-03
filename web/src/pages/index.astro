@@ -1366,8 +1366,8 @@ const datosA = [
             </div>
           </details>
 
-          <!-- 2. El sistema (abierto por defecto) -->
-          <details class="como-bloque acordeon" id="sistema" open>
+          <!-- 2. El sistema -->
+          <details class="como-bloque acordeon" id="sistema">
             <summary class="como-titulo">
               <span class="como-num">02</span>
               <span class="acordeon-txt">
@@ -1576,62 +1576,156 @@ const datosA = [
             <div class="acordeon-cuerpo">
               <div class="saas">
                 <p class="prod-texto">
-                  Si se abre a otras empresas, la arquitectura sería:
+                  Un SaaS añade lo que el reto no necesita: empresas que se
+                  registran, usuarios con roles, planes de suscripción y datos
+                  aislados entre clientes. En las dos opciones se mantiene la
+                  misma base: un catálogo común (cada licitación se analiza una
+                  sola vez para todos los clientes, lo que mantiene bajo el coste
+                  de IA), un perfil por cliente en lugar del filtro fijo del
+                  reto, y un frontend en React + Tailwind.
                 </p>
 
-                <div class="saas-esquema" role="img" aria-label="Frontend, núcleo Spring Boot con PostgreSQL, cola y motor Python">
-                  <div class="saas-col">
-                    <span class="saas-pieza">Frontend<small>React + Tailwind</small></span>
-                  </div>
-                  <span class="saas-flecha" aria-hidden="true">→</span>
-                  <div class="saas-col saas-col-nucleo">
-                    <span class="saas-pieza nucleo">Núcleo<small>Spring Boot</small></span>
-                    <span class="saas-flecha saas-flecha-v" aria-hidden="true">↔</span>
-                    <span class="saas-pieza db">PostgreSQL<small>datos aislados por cliente</small></span>
-                  </div>
-                  <span class="saas-flecha" aria-hidden="true">↔</span>
-                  <div class="saas-col">
-                    <span class="saas-pieza cola">Cola</span>
-                  </div>
-                  <span class="saas-flecha" aria-hidden="true">↔</span>
-                  <div class="saas-col">
-                    <span class="saas-pieza con-ia">Motor <span class="ia-marca">IA</span><small>Python</small></span>
-                  </div>
+                <div class="saas-opciones">
+                  <article class="saas-opcion">
+                    <h3><span class="saas-opcion-n">Opción 1</span> Python con FastAPI o Django</h3>
+                    <p class="saas-opcion-lead">
+                      Es la más directa: el motor ya está en Python y el núcleo
+                      del producto lo importa como módulo, sin red ni contrato
+                      entre servicios.
+                    </p>
+                    <ul class="saas-lista">
+                      <li>
+                        <strong><code class="como-code">Django</code>:</strong>{" "}
+                        autenticación, panel de administración, ORM y
+                        migraciones incluidos de serie. Multiempresa con{" "}
+                        <code class="como-code">django-tenants</code> (un esquema
+                        de PostgreSQL por cliente) o con un campo{" "}
+                        <code class="como-code">tenant_id</code> y filtros.
+                      </li>
+                      <li>
+                        <strong><code class="como-code">FastAPI</code>:</strong>{" "}
+                        asíncrono, validación con{" "}
+                        <code class="como-code">Pydantic</code>, documentación
+                        OpenAPI automática e inyección de dependencias para la
+                        autenticación. <code class="como-code">SQLAlchemy</code>{" "}
+                        y <code class="como-code">Alembic</code> para datos y
+                        migraciones.
+                      </li>
+                      <li>
+                        <strong>
+                          Trabajos en segundo plano con{" "}
+                          <code class="como-code">Celery</code> y{" "}
+                          <code class="como-code">Redis</code>/<code class="como-code">RabbitMQ</code>:
+                        </strong>{" "}
+                        el pipeline diario, la extracción de pliegos y las
+                        alertas.
+                      </li>
+                    </ul>
+                    <p class="saas-cuando">
+                      <strong>Cuándo:</strong> equipo pequeño, salida rápida al
+                      mercado y validación del producto. Un solo lenguaje, un
+                      solo despliegue.
+                    </p>
+                  </article>
+
+                  <article class="saas-opcion">
+                    <h3><span class="saas-opcion-n">Opción 2</span> Núcleo en Spring Boot + motor en Python</h3>
+                    <p class="saas-opcion-lead">
+                      El núcleo de negocio en Java y el motor como
+                      microservicio, sin reescribirlo.
+                    </p>
+
+                    <div class="saas-esquema" role="img" aria-label="Frontend, núcleo Spring Boot con PostgreSQL, cola y motor Python">
+                      <div class="saas-col">
+                        <span class="saas-pieza">Frontend<small>React + Tailwind</small></span>
+                      </div>
+                      <span class="saas-flecha" aria-hidden="true">→</span>
+                      <div class="saas-col saas-col-nucleo">
+                        <span class="saas-pieza nucleo">Núcleo<small>Spring Boot</small></span>
+                        <span class="saas-flecha saas-flecha-v" aria-hidden="true">↔</span>
+                        <span class="saas-pieza db">PostgreSQL<small>datos aislados por cliente</small></span>
+                      </div>
+                      <span class="saas-flecha" aria-hidden="true">↔</span>
+                      <div class="saas-col">
+                        <span class="saas-pieza cola">Cola</span>
+                      </div>
+                      <span class="saas-flecha" aria-hidden="true">↔</span>
+                      <div class="saas-col">
+                        <span class="saas-pieza con-ia">Motor <span class="ia-marca">IA</span><small>Python</small></span>
+                      </div>
+                    </div>
+
+                    <ul class="saas-lista">
+                      <li>
+                        <strong><code class="como-code">Spring Security</code>:</strong>{" "}
+                        OAuth2/OIDC con un proveedor de identidad
+                        (<code class="como-code">Keycloak</code>), permisos por
+                        rol y organización a nivel de método
+                        (<code class="como-code">@PreAuthorize</code>), y
+                        protección por defecto ante los ataques web habituales.
+                      </li>
+                      <li>
+                        <strong>
+                          <code class="como-code">Spring Data JPA</code> +{" "}
+                          <code class="como-code">Hibernate</code>:
+                        </strong>{" "}
+                        aislamiento por cliente con filtros de tenant o
+                        Row-Level Security de PostgreSQL,{" "}
+                        <code class="como-code">@Transactional</code> para
+                        operaciones consistentes (altas, cambios de plan,
+                        facturación) y <code class="como-code">Flyway</code>{" "}
+                        para migraciones versionadas.
+                      </li>
+                      <li>
+                        <strong>Contenedor de beans e inyección de dependencias:</strong>{" "}
+                        servicios desacoplados y fáciles de probar. Validación
+                        con <code class="como-code">Bean Validation</code>, DTOs
+                        con <code class="como-code">records</code> (o{" "}
+                        <code class="como-code">Lombok</code>) y mapeo con{" "}
+                        <code class="como-code">MapStruct</code>.
+                      </li>
+                      <li>
+                        <strong>Operación:</strong>{" "}
+                        <code class="como-code">Actuator</code> y{" "}
+                        <code class="como-code">Micrometer</code> para salud y
+                        métricas, y pruebas de integración con{" "}
+                        <code class="como-code">Testcontainers</code> contra un
+                        PostgreSQL real.
+                      </li>
+                      <li>
+                        <strong>
+                          Comunicación con el motor por cola
+                          (<code class="como-code">Spring AMQP</code> +{" "}
+                          <code class="como-code">RabbitMQ</code>):
+                        </strong>{" "}
+                        el núcleo encarga los trabajos y el motor los procesa.
+                        Cada uno es dueño de sus datos y escala por separado.
+                      </li>
+                    </ul>
+                    <p class="saas-cuando">
+                      <strong>Cuándo:</strong> producto con mucha lógica de
+                      negocio (planes, permisos, facturación, auditoría), que va
+                      a crecer y a mantener un equipo durante años.
+                    </p>
+                  </article>
                 </div>
 
-                <ul class="saas-lista">
-                  <li>
-                    <strong>Frontend en React + Tailwind:</strong> el panel de
-                    cada cliente, con su perfil, licitaciones, fichas y alertas.
-                  </li>
-                  <li>
-                    <strong>Núcleo en Java con Spring Boot:</strong> registro y
-                    login (con un proveedor de identidad), organizaciones con
-                    usuarios y roles, planes de suscripción y la API. PostgreSQL,
-                    con los datos de cada cliente aislados.
-                  </li>
-                  <li>
-                    <strong>Motor en Python como microservicio:</strong> el
-                    sistema actual (feeds, pliegos, recorte, IA y verificación),
-                    sin reescribirlo. Mantiene un catálogo común: cada licitación
-                    se analiza una sola vez para todos los clientes, y eso
-                    mantiene bajo el coste de IA.
-                  </li>
-                  <li>
-                    <strong>Comunicación por cola,</strong> para que el núcleo y
-                    el motor escalen por separado.
-                  </li>
-                  <li>
-                    <strong>Perfil por cliente</strong> en lugar del filtro fijo
-                    del reto (sectores, palabras clave, importes y zonas), con
-                    alertas de licitaciones nuevas y de cambios.
-                  </li>
-                </ul>
-
-                <p class="prod-porque saas-cierre">
-                  Antes de abrirlo a clientes, podría empezar como herramienta
-                  interna para validar el producto.
-                </p>
+                <aside class="saas-vision">
+                  <h3>Nuestra visión</h3>
+                  <p>
+                    Las dos opciones escalan: la escalabilidad la da la
+                    arquitectura (catálogo común, cola y trabajos
+                    independientes), no el lenguaje. La diferencia está en el
+                    producto y en el equipo. Para validar rápido, Python. Si el
+                    SaaS se plantea desde el principio como producto a gran
+                    escala, con un dominio de negocio amplio y un equipo
+                    creciendo, apostaría por Spring Boot para el núcleo: su
+                    ecosistema (seguridad, transacciones, tipado, convenciones)
+                    reduce errores donde más duelen, en permisos, datos de
+                    clientes y facturación. Y el motor sigue en Python, donde su
+                    ecosistema de scraping, PDF e IA no tiene rival.
+                  </p>
+                </aside>
               </div>
             </div>
           </details>

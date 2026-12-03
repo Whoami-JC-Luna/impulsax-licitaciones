@@ -738,37 +738,54 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
   .prod-hoy { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* «Cómo funciona» · Como SaaS: esquema de las piezas (estilo del flujo) */
+/* «Cómo funciona» · Como SaaS: dos opciones enfrentadas y visión de cierre */
 .saas { display: grid; gap: 0.4rem; }
-.saas-esquema { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0.6rem 0; margin: 0.4rem 0 1.4rem; }
+.saas-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0.4rem 0 1.2rem; align-items: stretch; }
+.saas-opcion {
+  container: opcion / inline-size; display: flex; flex-direction: column; gap: 0.8rem;
+  background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); padding: 1.2rem 1.3rem;
+}
+.saas-opcion h3 { margin: 0; font-size: 1.1rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.6rem; }
+.saas-opcion-n { font: 700 0.72rem ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.06em; color: #fff; background: var(--marca); padding: 0.2rem 0.5rem; border-radius: 4px; }
+.saas-opcion-lead { margin: 0; color: var(--suave); line-height: 1.55; }
+.saas-lista { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.6rem; line-height: 1.6; font-size: 0.92rem; }
+.saas-lista li::marker { color: var(--marca); }
+.saas-lista .como-code { font-size: 0.82em; background: #eef1f4; color: #1f2d3d; border: 1px solid #dde3ea; padding: 0.02rem 0.32rem; border-radius: 4px; }
+.saas-cuando { margin: auto 0 0; padding: 0.7rem 0.9rem; border-radius: 8px; background: var(--marca-claro); font-size: 0.9rem; line-height: 1.5; }
+.saas-vision { background: radial-gradient(120% 140% at 0% 0%, #13233a 0%, #070b13 70%); color: #d9e2ec; border-radius: var(--radio); padding: 1.3rem 1.5rem; }
+.saas-vision h3 { margin: 0 0 0.5rem; font-size: 1.1rem; color: #fff; }
+.saas-vision p { margin: 0; line-height: 1.65; max-width: 95ch; }
+
+/* Esquema de las piezas (estilo del flujo), dentro de la Opción 2 */
+.saas-esquema { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem 0; margin: 0.2rem 0 0.4rem; }
 .saas-col { display: flex; flex-direction: column; align-items: center; }
 .saas-pieza {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
-  min-height: 3.4rem; min-width: 8.5rem; padding: 0.5rem 1rem; text-align: center;
-  background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; box-shadow: var(--sombra);
-  font-size: 0.92rem; font-weight: 600;
+  min-height: 3.2rem; padding: 0.45rem 0.75rem; text-align: center;
+  background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; box-shadow: var(--sombra);
+  font-size: 0.88rem; font-weight: 600;
 }
-.saas-pieza small { font-size: 0.75rem; font-weight: 500; color: var(--suave); }
+.saas-pieza small { font-size: 0.72rem; font-weight: 500; color: var(--suave); }
 .saas-pieza .ia-marca { margin-left: 0.3rem; }
 .saas-pieza.nucleo { background: var(--marca); border-color: var(--marca); color: #fff; }
 .saas-pieza.nucleo small { color: #d6e6f5; }
 .saas-pieza.db { background: #f7f8fa; border-style: dashed; }
-.saas-pieza.cola { background: #fff8e8; border-color: #f0dfb5; color: var(--aviso); }
+.saas-pieza.cola { background: #fff8e8; border-color: #f0dfb5; color: var(--aviso); min-width: 3.6rem; }
 .saas-pieza.con-ia { background: var(--ia-fondo); border-color: var(--ia-borde); color: var(--ia); }
 .saas-pieza.con-ia small { color: var(--ia); opacity: .8; }
 .saas-pieza:has(.ia-marca) { flex-direction: row; flex-wrap: wrap; column-gap: 0; }
 .saas-pieza:has(.ia-marca) small { flex-basis: 100%; }
-.saas-flecha { display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 3.4rem; color: var(--tenue); font-size: 1.1rem; }
-.saas-flecha-v { width: auto; height: 1.8rem; transform: rotate(90deg); }
-.saas-lista { margin: 0 0 0.6rem; padding-left: 1.2rem; display: grid; gap: 0.55rem; max-width: 85ch; line-height: 1.55; }
-.saas-lista li::marker { color: var(--marca); }
-.saas-cierre { max-width: 85ch; margin: 0; }
-@media (max-width: 700px) {
+.saas-flecha { display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 3.2rem; color: var(--tenue); font-size: 1rem; }
+.saas-flecha-v { width: auto; height: 1.6rem; transform: rotate(90deg); }
+@media (max-width: 1100px) {
+  .saas-opciones { grid-template-columns: minmax(0, 1fr); }
+}
+/* Si la tarjeta es estrecha, el esquema pasa a una columna */
+@container opcion (max-width: 600px) {
   .saas-esquema { flex-direction: column; align-items: stretch; }
   .saas-col { align-items: stretch; }
-  .saas-pieza { min-width: 0; }
-  .saas-flecha { width: 100%; height: 1.8rem; transform: rotate(90deg); }
+  .saas-flecha { width: 100%; height: 1.6rem; transform: rotate(90deg); }
   .saas-col-nucleo { flex-direction: row; align-items: stretch; }
   .saas-col-nucleo .saas-pieza { flex: 1; }
-  .saas-col-nucleo .saas-flecha-v { width: 2.2rem; height: auto; transform: none; }
+  .saas-col-nucleo .saas-flecha-v { width: 2rem; height: auto; transform: none; }
 }
