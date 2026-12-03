@@ -352,6 +352,18 @@ const datosA = [
             Reto técnico FDE Licitaciones · Impulsax
           </span>
         </a>
+        <!-- Móvil (< 768 px): pestañas y redes en un menú desplegable -->
+        <button
+          class="boton-nav"
+          id="boton-nav"
+          type="button"
+          aria-expanded="false"
+          aria-controls="menu-nav"
+          aria-label="Menú de secciones"
+        >
+          <span class="boton-nav-icono" aria-hidden="true"></span>
+        </button>
+        <div class="menu-nav" id="menu-nav">
         <nav class="pestanas" aria-label="Secciones">
           <button class="nav-item activo" data-pestana="inicio">
             Inicio
@@ -380,6 +392,7 @@ const datosA = [
               <svg viewBox="0 0 24 24" aria-hidden="true" class="trazo"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></svg>
             </a>
           </nav>
+        </div>
       </div>
     </header>
 
@@ -2894,6 +2907,8 @@ const datosA = [
             .getElementById("app")
             .classList.toggle("sin-lateral", !conFiltros);
           cerrarMenu();
+          // si se eligió desde el menú, el foco vuelve a su botón (el menú se oculta)
+          cerrarNav(document.getElementById("menu-nav").contains(document.activeElement));
           window.scrollTo(0, 0);
         };
         document
@@ -2919,6 +2934,32 @@ const datosA = [
         botonMenu.addEventListener("click", () => {
           const abiertoMenu = lateral.classList.toggle("desplegado");
           botonMenu.setAttribute("aria-expanded", String(abiertoMenu));
+        });
+
+        // Menú de secciones en móvil (< 768 px): se cierra con Escape, al
+        // elegir pestaña (irPestana) o al pulsar fuera de la barra
+        const botonNav = document.getElementById("boton-nav");
+        const menuNav = document.getElementById("menu-nav");
+        const cerrarNav = (devolverFoco = false) => {
+          if (botonNav.getAttribute("aria-expanded") !== "true") return;
+          botonNav.setAttribute("aria-expanded", "false");
+          if (devolverFoco) botonNav.focus();
+        };
+        botonNav.addEventListener("click", () => {
+          const abrir = botonNav.getAttribute("aria-expanded") !== "true";
+          botonNav.setAttribute("aria-expanded", String(abrir));
+          // con teclado, el foco pasa a la pestaña activa
+          if (abrir)
+            (
+              menuNav.querySelector(".nav-item.activo") ??
+              menuNav.querySelector(".nav-item")
+            ).focus();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") cerrarNav(true);
+        });
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".barra")) cerrarNav();
         });
 
         irGrupo("listado");

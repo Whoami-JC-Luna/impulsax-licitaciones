@@ -844,3 +844,60 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ── Responsive ──────────────────────────────────────────────────────────
+   Escritorio sin cambios: el envoltorio del menú no genera caja y el botón
+   no se ve. Todo lo demás va en media queries. */
+.menu-nav { display: contents; }
+.boton-nav { display: none; }
+
+/* Imágenes (evidencias) nunca más anchas que su contenedor */
+@media (max-width: 900px) {
+  img { max-width: 100%; }
+  .evidencia { max-width: 100%; }
+}
+
+/* Móvil (< 768 px): las pestañas y las redes pasan a un menú hamburguesa */
+@media (max-width: 767.98px) {
+  .barra-in { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.55rem 1rem; }
+  .boton-nav {
+    display: grid; place-items: center; flex: none; width: 2.6rem; height: 2.6rem; padding: 0;
+    background: transparent; border: 1px solid rgba(0,0,0,.18); border-radius: 8px; color: var(--texto); cursor: pointer;
+  }
+  .boton-nav:hover { background: rgba(0,0,0,.05); }
+  .boton-nav:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+  /* tres rayas que se convierten en una X al abrir */
+  .boton-nav-icono, .boton-nav-icono::before, .boton-nav-icono::after {
+    display: block; width: 1.15rem; height: 2px; background: currentColor; border-radius: 2px; transition: transform .2s, opacity .2s;
+  }
+  .boton-nav-icono { position: relative; }
+  .boton-nav-icono::before, .boton-nav-icono::after { content: ""; position: absolute; left: 0; }
+  .boton-nav-icono::before { top: -6px; }
+  .boton-nav-icono::after { top: 6px; }
+  .boton-nav[aria-expanded="true"] .boton-nav-icono { background: transparent; }
+  .boton-nav[aria-expanded="true"] .boton-nav-icono::before { transform: translateY(6px) rotate(45deg); }
+  .boton-nav[aria-expanded="true"] .boton-nav-icono::after { transform: translateY(-6px) rotate(-45deg); }
+
+  /* panel desplegable bajo la barra */
+  .menu-nav {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: #e5e5e5; box-shadow: 0 10px 24px rgba(16,24,40,.16); border-top: 1px solid rgba(0,0,0,.08);
+    padding: 0.4rem 0 0.6rem; max-height: calc(100vh - 4rem); overflow-y: auto;
+  }
+  .boton-nav[aria-expanded="true"] + .menu-nav { display: block; animation: entrar .2s ease-out backwards; }
+  .pestanas { flex-direction: column; height: auto; margin: 0; overflow: visible; gap: 0; }
+  .nav-item { text-align: left; padding: 0.8rem 1.2rem; font-size: 1rem; border-left: 3px solid transparent; }
+  .nav-item + .nav-item::before { display: none; }
+  .nav-item.activo { border-left-color: var(--marca); background: rgba(0,0,0,.04); }
+  .nav-item.activo::after { display: none; }
+  .nav-item:focus-visible { outline: 2px solid var(--marca); outline-offset: -2px; }
+  .barra .redes { position: static; height: auto; margin: 0.4rem 1.2rem 0; padding: 0.6rem 0 0; border-left: 0; border-top: 1px solid rgba(0,0,0,.12); gap: 0.4rem; }
+  .barra .redes a { width: 2.4rem; height: 2.4rem; }
+  /* la barra vuelve a ser de una sola fila */
+  .fila, .subpestanas, .acordeon, .excluidas { scroll-margin-top: 4.5rem; }
+}
+
+/* Resultado: KPIs en una columna en móvil (en tablet ya van en dos) */
+@media (max-width: 560px) {
+  .kpis-resultado { grid-template-columns: minmax(0, 1fr); }
+}
