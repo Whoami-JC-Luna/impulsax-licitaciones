@@ -1266,12 +1266,18 @@ const datosA = [
             <h1>De los datos abiertos a la ficha de cada licitación</h1>
           </header>
 
+          <!-- Bloques desplegables; #camino, #sistema, #produccion y #saas abren el suyo -->
           <!-- 1. Cómo se encontró el camino -->
-          <section class="como-bloque">
-            <div class="como-titulo">
+          <details class="como-bloque acordeon" id="camino">
+            <summary class="como-titulo">
               <span class="como-num">01</span>
-              <h2>Cómo se encontró el camino</h2>
-            </div>
+              <span class="acordeon-txt">
+                <h2>Cómo se encontró el camino</h2>
+                <span class="acordeon-resumen">Datos abiertos en lugar del buscador bloqueado.</span>
+              </span>
+              <span class="acordeon-icono" aria-hidden="true"></span>
+            </summary>
+            <div class="acordeon-cuerpo">
             <p class="como-lead">
               Antes de automatizar nada había que responder a una pregunta:{" "}
               <strong>¿de dónde salen los datos?</strong>
@@ -1357,14 +1363,20 @@ const datosA = [
                 </div>
               </li>
             </ol>
-          </section>
-
-          <!-- 2. El sistema -->
-          <section class="como-bloque">
-            <div class="como-titulo">
-              <span class="como-num">02</span>
-              <h2>El sistema</h2>
             </div>
+          </details>
+
+          <!-- 2. El sistema (abierto por defecto) -->
+          <details class="como-bloque acordeon" id="sistema" open>
+            <summary class="como-titulo">
+              <span class="como-num">02</span>
+              <span class="acordeon-txt">
+                <h2>El sistema</h2>
+                <span class="acordeon-resumen">10 pasos, la IA solo en dos.</span>
+              </span>
+              <span class="acordeon-icono" aria-hidden="true"></span>
+            </summary>
+            <div class="acordeon-cuerpo">
 
             <ol class="flujo" aria-label="Pasos del sistema">
               {FLUJO.map((p) => (
@@ -1418,7 +1430,211 @@ const datosA = [
                 </li>
               </ol>
             </div>
-          </section>
+            </div>
+          </details>
+
+          <!-- 3. En producción -->
+          <details class="como-bloque acordeon" id="produccion">
+            <summary class="como-titulo">
+              <span class="como-num">03</span>
+              <span class="acordeon-txt">
+                <h2>En producción</h2>
+                <span class="acordeon-resumen">Dónde está hoy y qué haría para que funcione solo cada día.</span>
+              </span>
+              <span class="acordeon-icono" aria-hidden="true"></span>
+            </summary>
+            <div class="acordeon-cuerpo">
+              <div class="prod">
+                <section class="prod-parte">
+                  <h3>Dónde está hoy el sistema</h3>
+                  <ul class="prod-hoy">
+                    <li>
+                      Cada paso es un módulo independiente
+                      (<code class="como-code">motor.fuentes</code>,{" "}
+                      <code class="como-code">motor.parseo</code>…{" "}
+                      <code class="como-code">motor.exportacion</code>) que hoy
+                      se lanza uno a uno.
+                    </li>
+                    <li>
+                      La descarga ya es incremental: solo baja lo nuevo desde la
+                      última ejecución. Lo ya procesado se reutiliza con una
+                      caché por identificador de licitación, huella SHA-256 de
+                      los pliegos y hash del recorte.
+                    </li>
+                    <li>
+                      La IA tiene un proveedor intercambiable: en desarrollo,
+                      Claude; en producción, la API de OpenAI (implementada con
+                      el SDK oficial). La clave se lee de una variable de entorno
+                      y nunca está en el repositorio.
+                    </li>
+                  </ul>
+                </section>
+
+                <section class="prod-parte">
+                  <h3>Qué haría para que funcione solo cada día</h3>
+                  <ol class="camino prod-pasos">
+                    <li>
+                      <span class="camino-paso">1</span>
+                      <div>
+                        <p>
+                          Un orquestador, <code class="como-code">pipeline.py</code>:
+                          encadena los módulos en orden, con{" "}
+                          <code class="como-code">--fecha</code> (por defecto,
+                          ayer), y se detiene y avisa si un paso falla.
+                        </p>
+                      </div>
+                    </li>
+                    <li>
+                      <span class="camino-paso">2</span>
+                      <div>
+                        <p>
+                          Un temporizador de systemd en el VPS: un servicio de
+                          tipo <code class="como-code">oneshot</code> y un
+                          temporizador a las 6:00 con{" "}
+                          <code class="como-code">Persistent=true</code>, que lo
+                          ejecuta al arrancar si el servidor estaba apagado. Los
+                          logs van a <code class="como-code">journalctl</code>,
+                          nunca hay dos ejecuciones a la vez, y la clave se pasa
+                          con un <code class="como-code">EnvironmentFile</code>{" "}
+                          que solo puede leer root.
+                        </p>
+                        <p class="prod-porque">
+                          <strong>Por qué a las 6:00:</strong> el feed publica
+                          cada día los cambios del anterior, y a esa hora cae
+                          además dentro de la franja horaria de la plataforma
+                          catalana.
+                        </p>
+                      </div>
+                    </li>
+                    <li>
+                      <span class="camino-paso">3</span>
+                      <div>
+                        <p>
+                          Al terminar: regenera la web (<code class="como-code">npm run build</code>)
+                          y envía un resumen con las licitaciones nuevas, la cola
+                          de revisión y el coste de la ejecución.
+                        </p>
+                      </div>
+                    </li>
+                  </ol>
+                </section>
+
+                <section class="prod-parte">
+                  <h3>Dónde entra la IA y cuánto cuesta</h3>
+                  <p class="prod-texto">
+                    La IA nunca lee los pliegos completos: trabaja sobre el
+                    recorte, que conserva solo las secciones útiles (alrededor de
+                    la mitad del texto).
+                  </p>
+                  <div class="tabla-scroll">
+                    <table class="consultas prod-tabla">
+                      <thead>
+                        <tr>
+                          <th>Llamada</th>
+                          <th>Cuántas</th>
+                          <th>Tokens de entrada (medidos)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><b>Clasificación</b> <span class="ia-marca">IA</span></td>
+                          <td>1 al día, con todas las candidatas</td>
+                          <td>~4.800</td>
+                        </tr>
+                        <tr>
+                          <td><b>Extracción</b> <span class="ia-marca">IA</span></td>
+                          <td>1 por licitación nueva</td>
+                          <td>~19.700 de media (máx. 50.600) + ~1.300 de salida</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p class="prod-texto">
+                    Un día como el 24/11 (23 licitaciones relacionadas) supone
+                    unos <strong>0,46 M tokens de entrada</strong>. La extracción
+                    es lo caro, sobre todo en pliegos largos con cuadros de
+                    características. Con un modelo pequeño, el coste es de
+                    céntimos por licitación, y queda registrado en cada
+                    ejecución. Solo se escalaría a un modelo mayor si fallan las
+                    comprobaciones.
+                  </p>
+                </section>
+              </div>
+            </div>
+          </details>
+
+          <!-- 4. Como SaaS -->
+          <details class="como-bloque acordeon" id="saas">
+            <summary class="como-titulo">
+              <span class="como-num">04</span>
+              <span class="acordeon-txt">
+                <h2>Como SaaS</h2>
+                <span class="acordeon-resumen">Catálogo común y perfil por cliente.</span>
+              </span>
+              <span class="acordeon-icono" aria-hidden="true"></span>
+            </summary>
+            <div class="acordeon-cuerpo">
+              <div class="saas">
+                <p class="prod-texto">
+                  Si se abre a otras empresas, la arquitectura sería:
+                </p>
+
+                <div class="saas-esquema" role="img" aria-label="Frontend, núcleo Spring Boot con PostgreSQL, cola y motor Python">
+                  <div class="saas-col">
+                    <span class="saas-pieza">Frontend<small>React + Tailwind</small></span>
+                  </div>
+                  <span class="saas-flecha" aria-hidden="true">→</span>
+                  <div class="saas-col saas-col-nucleo">
+                    <span class="saas-pieza nucleo">Núcleo<small>Spring Boot</small></span>
+                    <span class="saas-flecha saas-flecha-v" aria-hidden="true">↔</span>
+                    <span class="saas-pieza db">PostgreSQL<small>datos aislados por cliente</small></span>
+                  </div>
+                  <span class="saas-flecha" aria-hidden="true">↔</span>
+                  <div class="saas-col">
+                    <span class="saas-pieza cola">Cola</span>
+                  </div>
+                  <span class="saas-flecha" aria-hidden="true">↔</span>
+                  <div class="saas-col">
+                    <span class="saas-pieza con-ia">Motor <span class="ia-marca">IA</span><small>Python</small></span>
+                  </div>
+                </div>
+
+                <ul class="saas-lista">
+                  <li>
+                    <strong>Frontend en React + Tailwind:</strong> el panel de
+                    cada cliente, con su perfil, licitaciones, fichas y alertas.
+                  </li>
+                  <li>
+                    <strong>Núcleo en Java con Spring Boot:</strong> registro y
+                    login (con un proveedor de identidad), organizaciones con
+                    usuarios y roles, planes de suscripción y la API. PostgreSQL,
+                    con los datos de cada cliente aislados.
+                  </li>
+                  <li>
+                    <strong>Motor en Python como microservicio:</strong> el
+                    sistema actual (feeds, pliegos, recorte, IA y verificación),
+                    sin reescribirlo. Mantiene un catálogo común: cada licitación
+                    se analiza una sola vez para todos los clientes, y eso
+                    mantiene bajo el coste de IA.
+                  </li>
+                  <li>
+                    <strong>Comunicación por cola,</strong> para que el núcleo y
+                    el motor escalen por separado.
+                  </li>
+                  <li>
+                    <strong>Perfil por cliente</strong> en lugar del filtro fijo
+                    del reto (sectores, palabras clave, importes y zonas), con
+                    alertas de licitaciones nuevas y de cambios.
+                  </li>
+                </ul>
+
+                <p class="prod-porque saas-cierre">
+                  Antes de abrirlo a clientes, podría empezar como herramienta
+                  interna para validar el producto.
+                </p>
+              </div>
+            </div>
+          </details>
 
           <!-- Principios -->
           <section class="principios">
@@ -2463,6 +2679,9 @@ const datosA = [
             irPestana(objetivo.closest(".pestana").id.replace("pestana-", ""));
           else if (alCargar) irPestana("inicio");
           else return;
+          // dentro de un desplegable (p. ej. #produccion en «Cómo funciona»): abrirlo
+          const desplegable = objetivo && objetivo.closest("details");
+          if (desplegable) desplegable.open = true;
           const grupo = objetivo && objetivo.closest(".grupo");
           if (grupo && grupo.dataset.grupo !== grupoActivo)
             irGrupo(grupo.dataset.grupo);
