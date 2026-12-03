@@ -805,3 +805,35 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
 @media (max-width: 760px) {
   .practicas > ul { grid-template-columns: minmax(0, 1fr); grid-template-areas: "fuente" "descarga" "traza" "ia"; }
 }
+
+/* ── Animaciones de entrada ──────────────────────────────────────────────
+   Al pasar de hidden a visible se vuelve a lanzar la animación, así que
+   cada cambio de pestaña o subpestaña entra con un fundido suave. */
+@keyframes entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fundir { from { opacity: 0; } to { opacity: 1; } }
+@keyframes subir  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.pestana:not([hidden]) { animation: entrar .4s cubic-bezier(.2,.7,.2,1) backwards; }
+.grupo:not([hidden]) { animation: fundir .3s ease-out backwards; }
+.acordeon[open] > .acordeon-cuerpo { animation: entrar .35s cubic-bezier(.2,.7,.2,1) backwards; }
+
+/* Inicio: el fondo aparece y el contenido sube escalonado */
+#pestana-inicio:not([hidden]) { animation: fundir .7s ease-out backwards; }
+#pestana-inicio .hero > div > *,
+#pestana-inicio .kpi,
+#pestana-inicio .cobertura-linea { animation: subir .7s cubic-bezier(.2,.7,.2,1) backwards; }
+#pestana-inicio .hero > div > :nth-child(1) { animation-delay: .10s; }
+#pestana-inicio .hero > div > :nth-child(2) { animation-delay: .18s; }
+#pestana-inicio .hero > div > :nth-child(3) { animation-delay: .26s; }
+#pestana-inicio .hero > div > :nth-child(4) { animation-delay: .34s; }
+#pestana-inicio .hero > div > :nth-child(5) { animation-delay: .42s; }
+#pestana-inicio .kpi:nth-child(1) { animation-delay: .30s; }
+#pestana-inicio .kpi:nth-child(2) { animation-delay: .38s; }
+#pestana-inicio .kpi:nth-child(3) { animation-delay: .46s; }
+#pestana-inicio .kpi:nth-child(4) { animation-delay: .54s; }
+#pestana-inicio .cobertura-linea { animation-delay: .62s; }
+
+/* Quien pide menos movimiento en el sistema no ve animaciones */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
