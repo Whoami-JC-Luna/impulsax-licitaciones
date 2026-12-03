@@ -218,6 +218,14 @@ const EMBUDO_COMO = [
   { n: emb.candidatas, txt: "candidatas" },
   { n: emb.relacionadas, txt: "relacionadas" },
 ].filter((x) => x.n != null);
+// Pestaña Resultado: el mismo embudo en una línea, bajo los KPIs
+const EMBUDO_LINEA = [
+  { n: emb.publicadas, txt: `publicadas el ${fechaObjetivoCorta}` },
+  { n: emb.vigentes, txt: "con plazo abierto" },
+  { n: emb.candidatas, txt: "candidatas" },
+  { n: emb.relacionadas, txt: "relacionadas" },
+  { n: emb.resultado, txt: "en el resultado" },
+].filter((x) => x.n != null);
 const autonomicas = cob
   ? Object.keys(cob.por_plataforma).filter((p) => p !== "PLACSP")
   : [];
@@ -562,6 +570,26 @@ const datosA = [
               <span
                 class="chip cat-web"
                 title="Desarrollo o mantenimiento de webs o portales."
+          {EMBUDO_LINEA.length > 0 && (
+            <div class="cobertura-linea embudo-linea">
+              <span class="etq-campo">Embudo</span>
+              <ol class="embudo-linea-pasos">
+                {EMBUDO_LINEA.map((x) => (
+                  <li>
+                    <b>{n(x.n)}</b> {x.txt}
+                  </li>
+                ))}
+              </ol>
+              <a
+                href="#comprueba"
+                class="enlace-comprueba"
+                data-ir-pestana="comprueba"
+              >
+                Ver cómo se comprueba →
+              </a>
+            </div>
+          )}
+
                 >Web</span
               >
               <span

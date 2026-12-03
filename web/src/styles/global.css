@@ -425,6 +425,14 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); }
 }
 .cobertura-linea .etq-campo { display: inline; }
 .cobertura-datos b { color: var(--texto); }
+/* Resultado: embudo en una línea bajo los KPIs */
+.embudo-linea { margin-top: 0; }
+.embudo-linea-pasos { display: flex; flex-wrap: wrap; gap: 0.2rem 0; margin: 0; padding: 0; list-style: none; }
+.embudo-linea-pasos li { white-space: nowrap; }
+.embudo-linea-pasos li + li::before { content: "→"; margin: 0 0.45rem; color: var(--tenue); }
+.embudo-linea-pasos b { color: var(--texto); font-variant-numeric: tabular-nums; }
+.embudo-linea-pasos li:last-child b { color: var(--marca); }
+.embudo-linea .enlace-comprueba { margin-left: 0; }
 .enlace-descarga { font-weight: 600; text-decoration: none; white-space: nowrap; }
 .enlace-descarga::before { content: "↓ "; }
 .enlace-descarga:hover { text-decoration: underline; }
