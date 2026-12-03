@@ -212,6 +212,38 @@ const autonomicas = cob
   : [];
 const sinPlacsp = cob ? cob.total - (cob.por_plataforma.PLACSP ?? 0) : null;
 
+// Pestaña «Scraping Cataluña»: resultado del spider y del contraste con el feed
+// (~/My-Repos/scraping-cataluna-licitaciones: cataluna.csv y
+// comparar_cataluna.py, ejecutados el 01/12/2026 frente a las publicadas del
+// feed ese día). Datos fijos: es una validación puntual, no se regenera.
+const CAT_SCRAPING = { total: 91, paginas: 5, segundos: 6, feed: 89, ambos: 82 };
+const FASE_CAT: Record<string, string> = {
+  ADJUDICACIO: "Adjudicación",
+  AVALUACIO: "Evaluación",
+  ANULACIO: "Anulación",
+};
+const SOLO_SCRAPING = [
+  { exp: "EADOP-2026-150", fase: "ADJUDICACIO", titulo: "Estratègia per la llengua de signes catalana" },
+  { exp: "CUCDCV-2026-19", fase: "ADJUDICACIO", titulo: "Ampliació de la xarxa de gas, Can Costa" },
+  { exp: "2026-SP-NSP-12", fase: "ADJUDICACIO", titulo: "Espectacles amb «La Fada Missatgera»" },
+  { exp: "06/2026", fase: "AVALUACIO", titulo: "Adquisició d'un immoble (Vilabella)" },
+  { exp: "4316900000-2026-0000279", fase: "AVALUACIO", titulo: "Adquisició d'un immoble (Vilaplana)" },
+  { exp: "2319-1/2026", fase: "ANULACIO", titulo: "Transport, Jornades de l'Univers Jove 2027" },
+  { exp: "3288/2026", motivo: "Contrato menor", titulo: "Contracte menor d'obres, centre obert (Collbató)" },
+  { exp: "35/2026", motivo: "Concesión demanial", titulo: "Bar Camp d'en Prats (Palafrugell)" },
+  { exp: "X2026097074", motivo: "Autorizaciones de mercado", titulo: "Mercat de venda no sedentària (Cambrils)" },
+];
+const SOLO_FEED = [
+  { exp: "2610OB05", primera: "27/10", titulo: "Segmento espacial de satélite (CCMA)" },
+  { exp: "CONTR/2025/0000000652", primera: "15/04", titulo: "Vigilancia y seguridad de líneas de FGC" },
+  { exp: "2026/69", primera: "10/11", titulo: "Acuerdo marco de suministro de gases (UB)" },
+  { exp: "601.2026.153", primera: "22/10", titulo: "Escenotecnia del Teatro Arnau" },
+  { exp: "ICSCC00-2027-46", primera: "20/11", titulo: "Mantenimiento de maceradoras (ICS)" },
+  { exp: "CONTR/2026/0000000635", primera: "06/08", titulo: "Médico en Vall de Núria (FGC)" },
+  { exp: "4304240003-2026-0001817", primera: "19/11", titulo: "Limpieza de edificios municipales (Castellvell del Camp)" },
+];
+const noPublicadas = SOLO_SCRAPING.filter((x) => x.fase).length;
+
 const datosA = [
   fd.placsp && `${fechaCorta(fd.placsp)} (PLACSP)`,
   fd.agregadas && `${fechaCorta(fd.agregadas)} (plataformas autonómicas)`,
@@ -1122,10 +1154,9 @@ const datosA = [
                 <div>
                   <h3>El buscador no se rastrea</h3>
                   <p>
-                    El buscador de la Plataforma de Contratación no se puede
-                    rastrear: su robots.txt lo prohíbe{" "}
-                    <code class="como-code">Disallow: /</code>. Tampoco se usa
-                    su API interna, porque está en el mismo servidor.
+                    Técnicamente se podría rastrear, pero su robots.txt (<code class="como-code">Disallow: /</code>)
+                    pide que no se haga, y se respeta. Tampoco se usa su API
+                    interna, porque está en el mismo servidor.
                   </p>
                 </div>
               </li>
@@ -1452,8 +1483,246 @@ const datosA = [
           )}
         </section>
         <section class="pestana" id="pestana-cataluna" hidden>
-          <h1>Scraping Cataluña</h1>
-          <p class="muted">En preparación.</p>
+          <header class="como-cab">
+            <span class="como-etq">[ Scraping Cataluña ]</span>
+            <h1>Una comprobación independiente del feed</h1>
+          </header>
+
+          <!-- 1. Por qué aquí -->
+          <section class="como-bloque">
+            <div class="como-titulo">
+              <span class="como-num">01</span>
+              <h2>Por qué aquí</h2>
+            </div>
+            <p class="como-lead">
+              El resultado sale de los datos abiertos, pero quería comprobar de
+              forma independiente que <strong>el feed no pierde licitaciones
+              autonómicas</strong>.
+            </p>
+            <div class="robots-comparar">
+              <div class="robots-caja no">
+                <span class="robots-t">Plataforma de Contratación</span>
+                <code>Disallow: /</code>
+                <p>
+                  Técnicamente se podría, pero su robots.txt pide que no se
+                  rastree, y se respeta. La buena práctica es buscar primero una
+                  vía oficial, y aquí la hay: Hacienda publica los mismos datos
+                  como datos abiertos para reutilizarlos.
+                </p>
+              </div>
+              <div class="robots-caja si">
+                <span class="robots-t">Plataforma de Cataluña</span>
+                <code>Allow: /</code>
+                <p>Sí: su robots.txt permite el rastreo con condiciones.</p>
+              </div>
+            </div>
+            <div class="robots-reglas">
+              <div class="robots-fila robots-cab">
+                <span>Regla del robots.txt</span>
+                <span>Cómo se cumple</span>
+              </div>
+              <div class="robots-fila">
+                <code>Allow: /</code>
+                <span>Rastreo permitido</span>
+              </div>
+              <div class="robots-fila">
+                <code>Visit-time: 18:00-07:00</code>
+                <span>
+                  Scrapy no aplica esta regla, así que el spider comprueba la
+                  franja horaria por su cuenta
+                </span>
+              </div>
+              <div class="robots-fila">
+                <code>Crawl-delay: 1 · Request-rate: 60/1m</code>
+                <span>1 petición a la vez, con 1 s de pausa</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Cómo se hizo -->
+          <section class="como-bloque">
+            <div class="como-titulo">
+              <span class="como-num">02</span>
+              <h2>Cómo se hizo</h2>
+            </div>
+            <div class="scr-dos">
+              <ol class="camino">
+                <li>
+                  <span class="camino-paso">A</span>
+                  <div>
+                    <h3>DevTools: la API del buscador</h3>
+                    <p>
+                      Análisis con DevTools (Network → Fetch/XHR) al lanzar una
+                      búsqueda en el portal. El buscador llama a una API
+                      interna,{" "}
+                      <code class="como-code">GET /portal-api/cerca-avancada</code>,
+                      que está en el mismo servidor y por tanto bajo el mismo
+                      robots.txt.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="camino-paso">B</span>
+                  <div>
+                    <h3>Una Page de Spring Data</h3>
+                    <p>
+                      La respuesta es una Page de Spring Data (content,
+                      totalElements, totalPages), lo que delata un backend
+                      Spring. Se pagina con page y size.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="camino-paso">C</span>
+                  <div>
+                    <h3>Petición mínima con curl</h3>
+                    <p>
+                      Quitando parámetros uno a uno. No hacen falta cookies
+                      (eran de analítica), pero sin sortField/sortOrder la API
+                      devuelve un error 500.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="camino-paso">D</span>
+                  <div>
+                    <h3>Spider de Scrapy</h3>
+                    <p>
+                      Con ROBOTSTXT_OBEY, User-Agent identificable, una petición
+                      cada vez y la comprobación de la franja horaria. Filtra
+                      por la fecha del anuncio de licitación del {fechaDiaMes}.
+                    </p>
+                    <ul class="cualidades">
+                      <li>ROBOTSTXT_OBEY</li>
+                      <li>User-Agent identificable</li>
+                      <li>1 petición a la vez</li>
+                      <li>Franja 18:00-07:00</li>
+                    </ul>
+                  </div>
+                </li>
+              </ol>
+              <div class="codigo">
+                <div class="codigo-caja">
+                  <span class="codigo-t">Petición</span>
+                  <pre><span class="c-verbo">GET</span> /portal-api/cerca-avancada
+  ?page=<b>0</b>&amp;size=<b>20</b>
+  &amp;inclourePublicacionsPlacsp=false
+  &amp;dataPublicacioUltimaLicitacio=3
+  &amp;intervalIniciUltimaLicitacio=2026-11-23T23:00:00.000Z
+  &amp;intervalFiUltimaLicitacio=2026-11-23T23:00:00.000Z
+  <mark>&amp;sortField=dataUltimaPublicacio</mark>
+  <mark>&amp;sortOrder=desc</mark></pre>
+                  <span class="codigo-nota">
+                    <mark>Marcado:</mark> sin estos dos, error 500. La fecha es
+                    la medianoche del {fechaDiaMes} en Madrid, en UTC.
+                  </span>
+                </div>
+                <div class="codigo-caja">
+                  <span class="codigo-t">Respuesta (Page de Spring Data)</span>
+                  <pre>{`{
+  "content": [ … 20 licitaciones … ],
+  "totalElements": ${CAT_SCRAPING.total},
+  "totalPages": ${CAT_SCRAPING.paginas},
+  "last": false,
+  …
+}`}</pre>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Resultado -->
+          <section class="como-bloque">
+            <div class="como-titulo">
+              <span class="como-num">03</span>
+              <h2>Resultado</h2>
+            </div>
+            <div class="scr-cifras">
+              <div><b>{CAT_SCRAPING.total}</b><span>licitaciones</span></div>
+              <div><b>{CAT_SCRAPING.paginas}</b><span>páginas</span></div>
+              <div><b>~{CAT_SCRAPING.segundos} s</b><span>en total</span></div>
+            </div>
+
+            <div class="contraste">
+              <p class="contraste-t">
+                Contraste con el feed (1/12, frente a las licitaciones en estado
+                Publicada): {CAT_SCRAPING.total} del scraping y{" "}
+                {CAT_SCRAPING.feed} del feed
+              </p>
+              <div class="cruce">
+                <div class="cruce-fila ambos">
+                  <span class="cruce-et">En ambos</span>
+                  <b>{CAT_SCRAPING.ambos}</b>
+                  <span class="cruce-motivo">
+                    La misma licitación aparece en el scraping y en el feed.
+                  </span>
+                </div>
+                <div class="cruce-fila">
+                  <span class="cruce-et">Solo en el scraping</span>
+                  <b>{SOLO_SCRAPING.length}</b>
+                  <span class="cruce-motivo">
+                    {noPublicadas} ya no estaban en estado Publicada
+                    (adjudicación, evaluación o anulación), 1 contrato menor (el
+                    feed agregado no los incluye), 1 concesión demanial y 1
+                    convocatoria de autorizaciones de mercado.
+                  </span>
+                </div>
+                <div class="cruce-fila">
+                  <span class="cruce-et">Solo en el feed</span>
+                  <b>{SOLO_FEED.length}</b>
+                  <span class="cruce-motivo">
+                    Republicadas, cuyo anuncio original era anterior al{" "}
+                    {fechaDiaMes}.
+                  </span>
+                </div>
+              </div>
+              <p class="cruce-ok">
+                Todas las diferencias están explicadas y ninguna es de web,
+                software o IA.
+              </p>
+
+              <h3 class="dif-cab">Detalle de las {SOLO_SCRAPING.length + SOLO_FEED.length} diferencias</h3>
+              <div class="diferencias">
+                <div class="dif-grupo">
+                  <h4>
+                    Solo en el scraping <span class="dif-n">{SOLO_SCRAPING.length}</span>
+                  </h4>
+                  <ul>
+                    {SOLO_SCRAPING.map((x) => (
+                      <li>
+                        <span class={"chip " + (x.fase ? "pend" : "rep")}>
+                          {x.fase ? FASE_CAT[x.fase] : x.motivo}
+                        </span>
+                        <span class="dif-titulo">{x.titulo}</span>
+                        <span class="dif-exp">{x.exp}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div class="dif-grupo">
+                  <h4>
+                    Solo en el feed <span class="dif-n">{SOLO_FEED.length}</span>
+                  </h4>
+                  <ul>
+                    {SOLO_FEED.map((x) => (
+                      <li>
+                        <span class="chip info">1.ª publ. {x.primera}</span>
+                        <span class="dif-titulo">{x.titulo}</span>
+                        <span class="dif-exp">{x.exp}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="conclusion">
+              <p>
+                <strong>Conclusión:</strong> el feed cubre las licitaciones
+                catalanas, y el scraping sirve como validación independiente.
+              </p>
+            </div>
+          </section>
         </section>
       </main>
     </div>
