@@ -248,6 +248,27 @@ const diaHora = (s: string) => {
 const sinPlazo = exc?.sin_plazo ?? [];
 const sinPlazoPlat = [...new Set(sinPlazo.map((x: any) => x.plataforma))];
 
+// «Cómo se comprueba»: verificación y errores del feed. Cifras fijas,
+// comprobadas el 03/12/2026: avisos de motor.verificacion sobre las
+// extracciones originales (datos/pliegos/ y datos/extracciones/, sin los
+// cambios de revision.json), recuentos de revision/revision.json y cifras de
+// los PDF de los pliegos y de publicadas_dia.csv.
+const VERIF_ANTES = {
+  con_avisos: 10,
+  total: 23,
+  tipos: [
+    ["Prórroga vacía", 4],
+    ["Cifras que no están en el pliego", 3],
+    ["Importe distinto del feed", 2],
+    ["«No consta» en anormalidad", 2],
+    ["Campo vacío", 2],
+    ["Baremo que suma 120", 1],
+    ["Duración incoherente", 1],
+  ] as [string, number][],
+};
+const REVISION = { correcciones: 17, licitaciones: 11, completas: 9 };
+const fichaDe = (exp: string) => "#" + ancla({ expediente: exp });
+
 // Pestaña «Scraping Cataluña»: resultado del spider y del contraste con el feed
 // (~/My-Repos/scraping-cataluna-licitaciones: cataluna.csv y
 // comparar_cataluna.py, ejecutados el 01/12/2026 frente a las publicadas del
@@ -1653,6 +1674,169 @@ const datosA = [
               )}
             </section>
           )}
+
+          <section class="tarjeta" id="verificacion">
+            <h2>Qué comprueba la verificación</h2>
+            <p class="excl-texto">
+              Después de la extracción, un paso sin IA contrasta cada ficha con
+              el texto de los pliegos y con el feed, y marca lo dudoso para que
+              lo revise una persona.
+            </p>
+            <div class="verif-grid">
+              <ul class="verif-checks">
+                <li>Importes frente al feed (sin IVA, con IVA y valor estimado) y que el IVA cuadre</li>
+                <li>Baremo: que sume 100 y que cada criterio tenga puntos</li>
+                <li>Campos vacíos (lugar de presentación, duración, forma de pago…) y fila de ofertas anormalmente bajas</li>
+                <li>Prórroga vacía o «No consta»: ¿no hay prórroga o el pliego no lo dice?</li>
+                <li>Duraciones que no cuadran («4 años (216 meses)»)</li>
+                <li>Lugar de presentación con direcciones o correos en vez de la plataforma</li>
+                <li>Cifras de la extracción que no aparecen en el texto de los pliegos</li>
+                <li>Fecha de cierre frente a la del anuncio</li>
+              </ul>
+              <div class="verif-antes">
+                <p class="verif-antes-n">
+                  <b>{VERIF_ANTES.con_avisos}</b>
+                  <span>de {VERIF_ANTES.total} marcadas sobre las extracciones originales</span>
+                </p>
+                <ul>
+                  {VERIF_ANTES.tipos.map(([t, v]) => (
+                    <li>
+                      <span>{t}</span>
+                      <span class="verif-barra"><span style={`width:${(v / 4) * 100}%`}></span></span>
+                      <b>{v}</b>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <h3 class="verif-h3">Qué se corrigió en la revisión humana</h3>
+            <p class="muted verif-sub">
+              {REVISION.correcciones} correcciones en {REVISION.licitaciones}{" "}
+              licitaciones; {REVISION.completas} tienen revisión completa a mano.
+            </p>
+            <div class="verif-casos">
+              <article class="verif-caso">
+                <span class="verif-tipo">Fórmula en imagen</span>
+                <h4>ICUB · <a href={fichaDe("006_26001719")}>006_26001719</a></h4>
+                <p>
+                  La fórmula del precio es una imagen en el PCAP (cl. 10.4.1, pág.
+                  21) y no se puede extraer como texto. La extracción automática
+                  devolvía una fórmula proporcional (precio mínimo / precio
+                  ofertado) que no es la del pliego. Se transcribió a mano:
+                  (precio máximo − ofertado) / (precio máximo − mejor precio) ×
+                  puntos. En 1223 pasa lo mismo (pág. 15), pero el pliego repite
+                  la fórmula en texto.
+                </p>
+                <a class="evidencia" href="evidencias/icub_formula_p21.png" target="_blank" rel="noopener" title="Abrir a tamaño completo">
+                  <img src="evidencias/icub_formula_p21.png" loading="lazy" alt="Página 21 del PCAP de ICUB con la fórmula del precio en imagen" style="object-position: center 45%" />
+                  <span>Página 21 del PCAP · clic para ampliar</span>
+                </a>
+              </article>
+              <article class="verif-caso">
+                <span class="verif-tipo">Prórrogas vacías</span>
+                <h4>GLPI · <a href={fichaDe("8004330008-2026-0011604")}>8004330008-2026-0011604</a></h4>
+                <p>
+                  El cuadro resumen marca «Pròrroga: NO» (PCAP pág. 4), aunque la
+                  pág. 12 tiene el texto genérico de prórroga. Corregidas también
+                  en 55027/2026, CONMIX y Toad (26/ANT/54046).
+                </p>
+              </article>
+              <article class="verif-caso">
+                <span class="verif-tipo">Referencia legal que no estaba en el pliego</span>
+                <h4>GLPI · <a href={fichaDe("8004330008-2026-0011604")}>8004330008-2026-0011604</a></h4>
+                <p>
+                  La extracción decía que el pliego «remite a la LCSP, artículos
+                  86-91». Esos números no aparecen en el pliego, que remite al
+                  anexo XII (PCAP pág. 17). Lo detectó la comprobación de cifras,
+                  y se sustituyó por los parámetros del anexo.
+                </p>
+              </article>
+              <article class="verif-caso">
+                <span class="verif-tipo">El «No consta»</span>
+                <h4>Galdakao · <a href={fichaDe("1223/2026")}>1223/2026</a></h4>
+                <p>
+                  La fila de anormalidad acababa en «No consta en el pliego
+                  criterio específico». Se sustituyó por la cita literal: art. 85
+                  del RGLCAP (PCAP cl. 22.3, pág. 15) y procedimiento del art. 149
+                  LCSP (pág. 16).
+                </p>
+              </article>
+            </div>
+            <p class="cruce-ok verif-ok">
+              Resultado: las 23 sin avisos pendientes. Las discrepancias
+              confirmadas, como los dos importes del feed de la sección
+              siguiente, quedan anotadas en la ficha con su página y no vuelven a
+              saltar.
+            </p>
+          </section>
+
+          <section class="tarjeta" id="errores-feed">
+            <h2>Errores del feed detectados al contrastar con los pliegos</h2>
+            <p class="excl-texto">
+              Contrastar cada importe del feed con el pliego destapó dos errores
+              en los datos abiertos. Manda el pliego, y es la cifra que muestra
+              este panel.
+            </p>
+            <div class="errores-feed">
+              <article class="error-feed">
+                <header>
+                  <span class="chip plat">Galicia</span>
+                  <a href={fichaDe("PcPG/2026/829652")} class="error-exp">PcPG/2026/829652</a>
+                  <h4>Suscripciones Invox</h4>
+                  <span class="error-que">Importe con IVA en el campo sin IVA</span>
+                </header>
+                <div class="error-cifras">
+                  <div class="error-pliego">
+                    <span class="etq-campo">Pliego</span>
+                    <b>24.000,00 €</b>
+                    <span>sin IVA · 29.040,00 € con IVA</span>
+                    <small>PCAP pág. 3</small>
+                  </div>
+                  <div class="error-feedv">
+                    <span class="etq-campo">Feed</span>
+                    <b>29.040 €</b>
+                    <span>en el campo «sin IVA»</span>
+                  </div>
+                </div>
+                <p class="error-pista">
+                  <strong>Pista:</strong> el valor estimado del propio feed es
+                  24.000 €, el sin IVA real.
+                </p>
+              </article>
+              <article class="error-feed">
+                <header>
+                  <span class="chip plat">Euskadi</span>
+                  <a href={fichaDe("1223/2026")} class="error-exp">1223/2026</a>
+                  <h4>Asistencia informática (Galdakao)</h4>
+                  <span class="error-que">Una anualidad en lugar del total</span>
+                </header>
+                <div class="error-cifras">
+                  <div class="error-pliego">
+                    <span class="etq-campo">Pliego</span>
+                    <b>66.115,70 €</b>
+                    <span>sin IVA · 80.000,00 € con IVA, para 2 años</span>
+                    <small>PCAP cl. 3.1, pág. 3</small>
+                  </div>
+                  <div class="error-feedv">
+                    <span class="etq-campo">Feed</span>
+                    <b>33.057,85 €</b>
+                    <span>sin IVA</span>
+                  </div>
+                </div>
+                <p class="error-pista">
+                  <strong>Pista:</strong> 33.057,85 es el precio máximo anual:
+                  «no podrá superar los 33.057,85 euros (IVA excluido)» (PCAP pág.
+                  83). Con IVA son 40.000 €, la anualidad de 2027.
+                </p>
+              </article>
+            </div>
+            <p class="nota">
+              En los dos casos el error no cambia el filtro de 70.000 €, pero sí
+              la cifra que vería quien se fíe del feed: en Galicia un 21 % de más
+              y en Galdakao la mitad del contrato.
+            </p>
+          </section>
 
           {cob && (
             <section class="tarjeta">
