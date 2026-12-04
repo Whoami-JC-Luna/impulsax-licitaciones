@@ -110,7 +110,7 @@ const loteTexto = (x: any) =>
 
 const ETIQUETA = { si: ["Sí", "si"], dudosa: ["Dudosa", "dudosa"] };
 const ORIGEN_DATOS = {
-  revisado: ["Revisado a mano", "ok"],
+  revisado: ["Revisión completa", "ok"],
   "extracción IA": ["Verificación automática", "info"],
 };
 const NOMBRE_ENCAJE: Record<string, string> = {
@@ -644,8 +644,8 @@ const datosA = [
               <span class="etq-campo">Revisión</span>
               <span
                 class="chip ok"
-                title="Cada dato extraído se ha comprobado a mano contra el texto del pliego."
-                >Revisado a mano</span
+                title="Cada dato extraído se ha contrastado con el texto del pliego (búsquedas en el texto y comparación de cifras), y una persona ha confirmado o corregido cada uno."
+                >Revisión completa</span
               >
               <span
                 class="chip info"
@@ -713,11 +713,12 @@ const datosA = [
               <h4>Estado de revisión</h4>
               <dl>
                 <dt>
-                  <span class="chip ok">Revisado a mano</span>
+                  <span class="chip ok">Revisión completa</span>
                 </dt>
                 <dd>
-                  Cada dato extraído se ha comprobado a mano contra el texto del
-                  pliego.
+                  Cada dato extraído se ha contrastado con el texto del pliego
+                  (búsquedas en el texto y comparación de cifras), y una persona
+                  ha confirmado o corregido cada uno.
                 </dd>
                 <dt>
                   <span class="chip info">Verificación automática</span>
