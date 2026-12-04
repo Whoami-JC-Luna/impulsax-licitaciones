@@ -137,7 +137,9 @@ const licitaciones = [...datos.licitaciones].sort(porCierre);
 const aRevisar = [...(datos.a_revisar ?? [])].sort(porCierre);
 const grupos = [
   { id: "listado", lista: licitaciones, revisar: false },
-  ...(aRevisar.length ? [{ id: "revisar", lista: aRevisar, revisar: true }] : []),
+  ...(aRevisar.length
+    ? [{ id: "revisar", lista: aRevisar, revisar: true }]
+    : []),
 ];
 // Filtros de la barra lateral: se pintan todas las opciones y el navegador
 // deja visibles solo las de la pestaña activa (Resultado o Posible interés)
@@ -149,7 +151,8 @@ const plataformas = [
 ].sort();
 // Alto fijo del bloque Categoría: el de la pestaña con más categorías, para
 // que la barra no salte al cambiar entre Resultado y Posible interés
-const nCats = (lista: any[]) => new Set(lista.flatMap((l) => l.categoria ?? [])).size;
+const nCats = (lista: any[]) =>
+  new Set(lista.flatMap((l) => l.categoria ?? [])).size;
 const maxCatsFiltro = Math.max(nCats(licitaciones), nCats(aRevisar));
 const ESTADOS_FILTRO = [
   ["todas", "Todas"],
@@ -188,24 +191,64 @@ const fechaDiaMes = new Date(datos.fecha).toLocaleDateString("es-ES", {
   month: "2-digit",
 });
 const PASOS = [
-  { nombre: "Fuentes", modulo: "fuentes", ia: false,
-    texto: "Descarga los dos feeds. Solo lo nuevo desde la última ejecución." },
-  { nombre: "Parseo", modulo: "parseo", ia: false,
-    texto: `Una versión por licitación (la más reciente). Se queda con las que tienen anuncio de licitación o de pliegos del ${fechaDiaMes}, salvo anuladas o con el plazo ya vencido ese día.` },
-  { nombre: "Filtrado", modulo: "filtrado", ia: false,
-    texto: "CPV de software/TI o palabras clave, y menos de 70.000 € sin IVA." },
-  { nombre: "Clasificación", modulo: "clasificacion", ia: true,
-    texto: "¿Está relacionada con web, software o IA? La IA propone y una persona confirma la categoría." },
-  { nombre: "Pliegos", modulo: "pliegos", ia: false,
-    texto: "Descarga PCAP, PPT y anexos desde los enlaces del feed, comprobando el robots.txt de cada servidor." },
-  { nombre: "Recorte", modulo: "recorte", ia: false,
-    texto: "Se queda con las secciones útiles del pliego (objeto, importes, criterios, plazo): reduce el texto a la mitad." },
-  { nombre: "Extracción", modulo: "extraccion", ia: true,
-    texto: "Saca los 4 bloques citando la página de origen." },
-  { nombre: "Verificación", modulo: "verificacion", ia: false,
-    texto: "Contrasta lo extraído con el pliego y el feed y marca lo dudoso para revisión humana." },
-  { nombre: "Exportación y web", modulo: "exportacion", ia: false,
-    texto: "Genera el JSON y esta página." },
+  {
+    nombre: "Fuentes",
+    modulo: "fuentes",
+    ia: false,
+    texto: "Descarga los dos feeds. Solo lo nuevo desde la última ejecución.",
+  },
+  {
+    nombre: "Parseo",
+    modulo: "parseo",
+    ia: false,
+    texto: `Una versión por licitación (la más reciente). Se queda con las que tienen anuncio de licitación o de pliegos del ${fechaDiaMes}, salvo anuladas o con el plazo ya vencido ese día.`,
+  },
+  {
+    nombre: "Filtrado",
+    modulo: "filtrado",
+    ia: false,
+    texto: "CPV de software/TI o palabras clave, y menos de 70.000 € sin IVA.",
+  },
+  {
+    nombre: "Clasificación",
+    modulo: "clasificacion",
+    ia: true,
+    texto:
+      "¿Está relacionada con web, software o IA? La IA propone y una persona confirma la categoría.",
+  },
+  {
+    nombre: "Pliegos",
+    modulo: "pliegos",
+    ia: false,
+    texto:
+      "Descarga PCAP, PPT y anexos desde los enlaces del feed, comprobando el robots.txt de cada servidor.",
+  },
+  {
+    nombre: "Recorte",
+    modulo: "recorte",
+    ia: false,
+    texto:
+      "Se queda con las secciones útiles del pliego (objeto, importes, criterios, plazo): reduce el texto a la mitad.",
+  },
+  {
+    nombre: "Extracción",
+    modulo: "extraccion",
+    ia: true,
+    texto: "Saca los 4 bloques citando la página de origen.",
+  },
+  {
+    nombre: "Verificación",
+    modulo: "verificacion",
+    ia: false,
+    texto:
+      "Contrasta lo extraído con el pliego y el feed y marca lo dudoso para revisión humana.",
+  },
+  {
+    nombre: "Exportación y web",
+    modulo: "exportacion",
+    ia: false,
+    texto: "Genera el JSON y esta página.",
+  },
 ];
 const FLUJO = [
   ...PASOS.slice(0, -1).map((p) => ({ nombre: p.nombre, ia: p.ia })),
@@ -250,7 +293,8 @@ const ESTADO_NOMBRE: Record<string, string> = {
 };
 const excAgregadas = exc?.por_origen?.Agregadas ?? 0;
 const excEuskadi =
-  exc?.por_origen_plataforma?.find((x: any) => x.plataforma === "Euskadi")?.n ?? 0;
+  exc?.por_origen_plataforma?.find((x: any) => x.plataforma === "Euskadi")?.n ??
+  0;
 const excPorEstado = exc
   ? Object.entries(exc.por_estado as Record<string, number>)
       .sort((a, b) => b[1] - a[1])
@@ -261,7 +305,8 @@ const excPorEstado = exc
         placsp: exc.por_origen_estado?.[`PLACSP · ${e}`] ?? 0,
       }))
   : [];
-const excDe = (exp: string) => exc?.lista?.find((x: any) => x.expediente === exp);
+const excDe = (exp: string) =>
+  exc?.lista?.find((x: any) => x.expediente === exp);
 const ej1952 = excDe("1952");
 const ej10 = excDe("10/2026");
 const diaHora = (s: string) => {
@@ -273,6 +318,23 @@ const diaHora = (s: string) => {
 };
 const sinPlazo = exc?.sin_plazo ?? [];
 const sinPlazoPlat = [...new Set(sinPlazo.map((x: any) => x.plataforma))];
+
+// «Cómo se comprueba»: de la consulta al resultado. El reparto por estado de
+// las publicadas no está en resultados.json: cifras fijas, comprobadas el
+// 04/12/2026 con motor.parseo.publicadas_dia() (estado de cada licitación en
+// el feed). El resto de cifras salen de datos.embudo.
+const ESTADOS_PUBLICADAS = [
+  ["Publicada", 658],
+  ["En evaluación", 154],
+  ["Adjudicada", 12],
+  ["Resuelta", 11],
+] as [string, number][];
+// Las del criterio del buscador que no entran en el del panel: solo tuvieron
+// un anuncio previo (DOC_PIN) ese día. 664 − 658 = 6.
+const soloAnuncioPrevio =
+  emb.publicadas_criterio_buscador != null
+    ? emb.publicadas_criterio_buscador - ESTADOS_PUBLICADAS[0][1]
+    : null;
 
 // «Cómo se comprueba»: verificación y errores del feed. Cifras fijas,
 // comprobadas el 03/12/2026: avisos de motor.verificacion sobre las
@@ -296,8 +358,12 @@ const VERIF_ANTES = {
 // campos corregidos, licitaciones con alguna corrección y con revisión completa
 const conRevision = [...licitaciones, ...aRevisar];
 const REVISION = {
-  correcciones: conRevision.reduce((s, l) => s + (l.revision?.corregidos?.length ?? 0), 0),
-  licitaciones: conRevision.filter((l) => l.revision?.corregidos?.length).length,
+  correcciones: conRevision.reduce(
+    (s, l) => s + (l.revision?.corregidos?.length ?? 0),
+    0,
+  ),
+  licitaciones: conRevision.filter((l) => l.revision?.corregidos?.length)
+    .length,
   completas: conRevision.filter((l) => l.origen_datos === "revisado").length,
 };
 const fichaDe = (exp: string) => "#" + ancla({ expediente: exp });
@@ -315,24 +381,88 @@ const FASE_CAT: Record<string, string> = {
   ANULACIO: "Anulación",
 };
 const SOLO_SCRAPING = [
-  { exp: "EADOP-2026-150", fase: "ADJUDICACIO", titulo: "Estratègia per la llengua de signes catalana" },
-  { exp: "CUCDCV-2026-19", fase: "ADJUDICACIO", titulo: "Ampliació de la xarxa de gas, Can Costa" },
-  { exp: "2026-SP-NSP-12", fase: "ADJUDICACIO", titulo: "Espectacles amb «La Fada Missatgera»" },
-  { exp: "06/2026", fase: "AVALUACIO", titulo: "Adquisició d'un immoble (Vilabella)" },
-  { exp: "4316900000-2026-0000279", fase: "AVALUACIO", titulo: "Adquisició d'un immoble (Vilaplana)" },
-  { exp: "2319-1/2026", fase: "ANULACIO", titulo: "Transport, Jornades de l'Univers Jove 2027" },
-  { exp: "3288/2026", motivo: "Contrato menor", titulo: "Contracte menor d'obres, centre obert (Collbató)" },
-  { exp: "35/2026", motivo: "Concesión demanial", titulo: "Bar Camp d'en Prats (Palafrugell)" },
-  { exp: "X2026097074", motivo: "Autorizaciones de mercado", titulo: "Mercat de venda no sedentària (Cambrils)" },
+  {
+    exp: "EADOP-2026-150",
+    fase: "ADJUDICACIO",
+    titulo: "Estratègia per la llengua de signes catalana",
+  },
+  {
+    exp: "CUCDCV-2026-19",
+    fase: "ADJUDICACIO",
+    titulo: "Ampliació de la xarxa de gas, Can Costa",
+  },
+  {
+    exp: "2026-SP-NSP-12",
+    fase: "ADJUDICACIO",
+    titulo: "Espectacles amb «La Fada Missatgera»",
+  },
+  {
+    exp: "06/2026",
+    fase: "AVALUACIO",
+    titulo: "Adquisició d'un immoble (Vilabella)",
+  },
+  {
+    exp: "4316900000-2026-0000279",
+    fase: "AVALUACIO",
+    titulo: "Adquisició d'un immoble (Vilaplana)",
+  },
+  {
+    exp: "2319-1/2026",
+    fase: "ANULACIO",
+    titulo: "Transport, Jornades de l'Univers Jove 2027",
+  },
+  {
+    exp: "3288/2026",
+    motivo: "Contrato menor",
+    titulo: "Contracte menor d'obres, centre obert (Collbató)",
+  },
+  {
+    exp: "35/2026",
+    motivo: "Concesión demanial",
+    titulo: "Bar Camp d'en Prats (Palafrugell)",
+  },
+  {
+    exp: "X2026097074",
+    motivo: "Autorizaciones de mercado",
+    titulo: "Mercat de venda no sedentària (Cambrils)",
+  },
 ];
 const SOLO_FEED = [
-  { exp: "2610OB05", primera: "27/10", titulo: "Segmento espacial de satélite (CCMA)" },
-  { exp: "CONTR/2025/0000000652", primera: "15/04", titulo: "Vigilancia y seguridad de líneas de FGC" },
-  { exp: "2026/69", primera: "10/11", titulo: "Acuerdo marco de suministro de gases (UB)" },
-  { exp: "601.2026.153", primera: "22/10", titulo: "Escenotecnia del Teatro Arnau" },
-  { exp: "ICSCC00-2027-46", primera: "20/11", titulo: "Mantenimiento de maceradoras (ICS)" },
-  { exp: "CONTR/2026/0000000635", primera: "06/08", titulo: "Médico en Vall de Núria (FGC)" },
-  { exp: "4304240003-2026-0001817", primera: "19/11", titulo: "Limpieza de edificios municipales (Castellvell del Camp)" },
+  {
+    exp: "2610OB05",
+    primera: "27/10",
+    titulo: "Segmento espacial de satélite (CCMA)",
+  },
+  {
+    exp: "CONTR/2025/0000000652",
+    primera: "15/04",
+    titulo: "Vigilancia y seguridad de líneas de FGC",
+  },
+  {
+    exp: "2026/69",
+    primera: "10/11",
+    titulo: "Acuerdo marco de suministro de gases (UB)",
+  },
+  {
+    exp: "601.2026.153",
+    primera: "22/10",
+    titulo: "Escenotecnia del Teatro Arnau",
+  },
+  {
+    exp: "ICSCC00-2027-46",
+    primera: "20/11",
+    titulo: "Mantenimiento de maceradoras (ICS)",
+  },
+  {
+    exp: "CONTR/2026/0000000635",
+    primera: "06/08",
+    titulo: "Médico en Vall de Núria (FGC)",
+  },
+  {
+    exp: "4304240003-2026-0001817",
+    primera: "19/11",
+    titulo: "Limpieza de edificios municipales (Castellvell del Camp)",
+  },
 ];
 const noPublicadas = SOLO_SCRAPING.filter((x) => x.fase).length;
 
@@ -373,32 +503,57 @@ const datosA = [
           <span class="boton-nav-icono" aria-hidden="true"></span>
         </button>
         <div class="menu-nav" id="menu-nav">
-        <nav class="pestanas" aria-label="Secciones">
-          <button class="nav-item activo" data-pestana="inicio">
-            Inicio
-          </button>
-          <button class="nav-item" data-pestana="resultado">
-            Resultado
-          </button>
-          <button class="nav-item" data-pestana="como">
-            Cómo funciona
-          </button>
-          <button class="nav-item" data-pestana="comprueba">
-            Cómo se comprueba
-          </button>
-          <button class="nav-item" data-pestana="cataluna">
-            Scraping Cataluña
-          </button>
-        </nav>
+          <nav class="pestanas" aria-label="Secciones">
+            <button class="nav-item activo" data-pestana="inicio">
+              Inicio
+            </button>
+            <button class="nav-item" data-pestana="resultado">
+              Resultado
+            </button>
+            <button class="nav-item" data-pestana="como">
+              Cómo funciona
+            </button>
+            <button class="nav-item" data-pestana="comprueba">
+              Cómo se comprueba
+            </button>
+            <button class="nav-item" data-pestana="cataluna">
+              Scraping Cataluña
+            </button>
+          </nav>
           <nav class="redes" aria-label="Redes">
-            <a href="https://linkedin.com/in/juan-carlos-luna-samaniego" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-4.9c0-1.17-.02-2.68-1.63-2.68-1.64 0-1.89 1.28-1.89 2.6V21h-4z" /></svg>
+            <a
+              href="https://linkedin.com/in/juan-carlos-luna-samaniego"
+              target="_blank"
+              rel="noopener"
+              aria-label="LinkedIn"
+              title="LinkedIn"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-4.9c0-1.17-.02-2.68-1.63-2.68-1.64 0-1.89 1.28-1.89 2.6V21h-4z" />
+              </svg>
             </a>
-            <a href="https://github.com/Whoami-JC-Luna" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z" /></svg>
+            <a
+              href="https://github.com/Whoami-JC-Luna"
+              target="_blank"
+              rel="noopener"
+              aria-label="GitHub"
+              title="GitHub"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z" />
+              </svg>
             </a>
-            <a href="https://jcluna.moonline.es" target="_blank" rel="noopener" aria-label="Web: jcluna.moonline.es" title="jcluna.moonline.es">
-              <svg viewBox="0 0 24 24" aria-hidden="true" class="trazo"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></svg>
+            <a
+              href="https://jcluna.moonline.es"
+              target="_blank"
+              rel="noopener"
+              aria-label="Web: jcluna.moonline.es"
+              title="jcluna.moonline.es"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="trazo">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+              </svg>
             </a>
           </nav>
         </div>
@@ -408,9 +563,16 @@ const datosA = [
     <!-- Estado inicial = Inicio (sin barra lateral), para que no asome antes
          de que el script elija la pestaña; irPestana la muestra en Resultado -->
     <div class="app sin-lateral" id="app">
-      <aside class="lateral" id="lateral" aria-label="Filtros de la tabla" hidden>
+      <aside
+        class="lateral"
+        id="lateral"
+        aria-label="Filtros de la tabla"
+        hidden
+      >
         <div class="bienvenida">
-          <p class="bienvenida-t">¡Hola! Bienvenido a mi resolución del reto de Impulsax.</p>
+          <p class="bienvenida-t">
+            ¡Hola! Bienvenido a mi resolución del reto de Impulsax.
+          </p>
           <p>
             He montado un pequeño sistema que busca licitaciones y lee sus
             pliegos. En las pestañas te cuento cómo funciona, respondo a las
@@ -436,11 +598,22 @@ const datosA = [
               placeholder="Título, órgano, expediente…"
             />
 
-            <span class="etq-campo" id="etq-estado">Estado</span>
-            <div class="f-estado" role="radiogroup" aria-labelledby="etq-estado">
+            <span class="etq-campo" id="etq-estado">
+              Estado
+            </span>
+            <div
+              class="f-estado"
+              role="radiogroup"
+              aria-labelledby="etq-estado"
+            >
               {ESTADOS_FILTRO.map(([v, t]) => (
                 <label class="check">
-                  <input type="radio" name="f-estado" value={v} checked={v === "todas"} />{" "}
+                  <input
+                    type="radio"
+                    name="f-estado"
+                    value={v}
+                    checked={v === "todas"}
+                  />{" "}
                   {t}
                   <span class="f-cuenta" data-cuenta={v}></span>
                 </label>
@@ -480,7 +653,9 @@ const datosA = [
         >
           <header class="hero">
             <div>
-              <span class="etq-mono">[ Licitaciones públicas · {fechaObjetivoCorta} ]</span>
+              <span class="etq-mono">
+                [ Licitaciones públicas · {fechaObjetivoCorta} ]
+              </span>
               <h1>Licitaciones publicadas el {fechaLarga(datos.fecha)}</h1>
               <p class="hero-criterio">
                 Criterio: licitaciones con anuncio de licitación o de pliegos
@@ -498,8 +673,8 @@ const datosA = [
                 </a>
               </p>
               <p class="hero-sub">
-                Desarrollo web, software e IA con presupuesto inferior a
-                70.000 € sin IVA
+                Desarrollo web, software e IA con presupuesto inferior a 70.000
+                € sin IVA
               </p>
               <a
                 href="#resultado"
@@ -510,33 +685,35 @@ const datosA = [
               </a>
             </div>
 
-          <section class="kpis" aria-label="Resumen">
-            <div class="kpi">
-              <span class="kpi-t">Licitaciones</span>
-              <span class="kpi-n" id="k-total">
-                {licitaciones.length}
-              </span>
-              <span class="kpi-sub">Web, software o IA · &lt; 70.000 € sin IVA</span>
-            </div>
-            <div class="kpi">
-              <span class="kpi-t">Cierran en 7 días</span>
-              <span class="kpi-n" id="k-semana">
-                —
-              </span>
-            </div>
-            <div class="kpi">
-              <span class="kpi-t">Abiertas ahora</span>
-              <span class="kpi-n" id="k-abiertas">
-                —
-              </span>
-            </div>
-            <div class="kpi">
-              <span class="kpi-t">Próximo cierre</span>
-              <span class="kpi-n kpi-fecha" id="k-proximo">
-                —
-              </span>
-            </div>
-          </section>
+            <section class="kpis" aria-label="Resumen">
+              <div class="kpi">
+                <span class="kpi-t">Licitaciones</span>
+                <span class="kpi-n" id="k-total">
+                  {licitaciones.length}
+                </span>
+                <span class="kpi-sub">
+                  Web, software o IA · &lt; 70.000 € sin IVA
+                </span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-t">Cierran en 7 días</span>
+                <span class="kpi-n" id="k-semana">
+                  —
+                </span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-t">Abiertas ahora</span>
+                <span class="kpi-n" id="k-abiertas">
+                  —
+                </span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-t">Próximo cierre</span>
+                <span class="kpi-n kpi-fecha" id="k-proximo">
+                  —
+                </span>
+              </div>
+            </section>
           </header>
 
           {cob && (
@@ -569,31 +746,45 @@ const datosA = [
               </p>
             </div>
           )}
-
         </section>
 
         <section class="pestana" id="pestana-resultado" hidden>
           <header class="cab">
-            <h1>Las {licitaciones.length} licitaciones del {fechaObjetivoCorta}</h1>
+            <h1>
+              Las {licitaciones.length} licitaciones del {fechaObjetivoCorta}
+            </h1>
           </header>
 
-          <section class="kpis kpis-resultado" aria-label="Resumen de lo filtrado">
+          <section
+            class="kpis kpis-resultado"
+            aria-label="Resumen de lo filtrado"
+          >
             <div class="kpi">
               <span class="kpi-t">Licitaciones</span>
-              <span class="kpi-n" id="r-total">{licitaciones.length}</span>
-              <span class="kpi-sub">Web, software o IA · &lt; 70.000 € sin IVA</span>
+              <span class="kpi-n" id="r-total">
+                {licitaciones.length}
+              </span>
+              <span class="kpi-sub">
+                Web, software o IA · &lt; 70.000 € sin IVA
+              </span>
             </div>
             <div class="kpi">
               <span class="kpi-t">Cierran en 7 días</span>
-              <span class="kpi-n" id="r-semana">—</span>
+              <span class="kpi-n" id="r-semana">
+                —
+              </span>
             </div>
             <div class="kpi">
               <span class="kpi-t">Abiertas ahora</span>
-              <span class="kpi-n" id="r-abiertas">—</span>
+              <span class="kpi-n" id="r-abiertas">
+                —
+              </span>
             </div>
             <div class="kpi">
               <span class="kpi-t">Próximo cierre</span>
-              <span class="kpi-n kpi-fecha" id="r-proximo">—</span>
+              <span class="kpi-n kpi-fecha" id="r-proximo">
+                —
+              </span>
             </div>
           </section>
 
@@ -623,124 +814,143 @@ const datosA = [
               <span
                 class="chip cat-web"
                 title="Desarrollo o mantenimiento de webs o portales."
-                >Web</span
               >
+                Web
+              </span>
               <span
                 class="chip cat-software"
                 title="Desarrollo, licencias, mantenimiento o SaaS de un programa o aplicación."
-                >Software</span
               >
+                Software
+              </span>
               <span
                 class="chip cat-ia"
                 title="El objeto del contrato es inteligencia artificial."
-                >IA</span
               >
-              <span class="leyenda-sep" aria-hidden="true">·</span>
+                IA
+              </span>
+              <span class="leyenda-sep" aria-hidden="true">
+                ·
+              </span>
               <span class="etq-campo">Encaje</span>
               <span
                 class="chip si"
                 title="El objeto es desarrollar, implantar, mantener, dar soporte o evolucionar software, webs, aplicaciones o plataformas (incluido SaaS y asistencia técnica informática centrada en software), o IA."
-                >Sí</span
               >
+                Sí
+              </span>
               <span
                 class="chip dudosa"
                 title="Relacionada con software, pero no es trabajo de una agencia de desarrollo: compra o renovación de licencias o suscripciones de productos de terceros sin desarrollo ni implantación, o servicios digitales adyacentes."
-                >Dudosa</span
               >
-              <span class="leyenda-sep" aria-hidden="true">·</span>
+                Dudosa
+              </span>
+              <span class="leyenda-sep" aria-hidden="true">
+                ·
+              </span>
               <span class="etq-campo">Revisión</span>
               <span
                 class="chip ok"
                 title="Cada dato extraído se ha contrastado con el texto del pliego (búsquedas en el texto y comparación de cifras), y una persona ha confirmado o corregido cada uno."
-                >Revisión completa</span
               >
+                Revisión completa
+              </span>
               <span
                 class="chip info"
                 title="La IA extrae los datos de los pliegos y se comprueban sin IA contra el anuncio y el texto de los pliegos (importes, baremo que suma 100, lugar de presentación, campos vacíos, prórrogas, duración, cifras que no aparecen en el pliego y fecha de cierre frente al anuncio), con correcciones puntuales a mano marcadas en la ficha."
-                >Verificación automática</span
               >
+                Verificación automática
+              </span>
               <span class="leyenda-mas">¿Qué significa?</span>
             </summary>
-          <section class="leyenda-tabla" aria-label="Leyenda">
-            <div>
-              <h4>Categoría</h4>
-              <p class="leyenda-intro">
-                Según el objeto principal del contrato (objeto del pliego y
-                CPV), confirmada en la revisión manual. Decide el resultado:
-                entra si tiene alguna de estas tres.
-              </p>
-              <dl>
-                <dt><span class="chip cat-web">Web</span></dt>
-                <dd>Desarrollo o mantenimiento de webs o portales.</dd>
-                <dt><span class="chip cat-software">Software</span></dt>
-                <dd>
-                  Desarrollo, licencias, mantenimiento o SaaS de un programa o
-                  aplicación.
-                </dd>
-                <dt><span class="chip cat-ia">IA</span></dt>
-                <dd>El objeto del contrato es inteligencia artificial.</dd>
-              </dl>
-              {aRevisar.length > 0 && (
-                <p class="leyenda-intro leyenda-nota">
-                  Las de informática general (<span class="chip cat-servicios_ti">Servicios TI</span>)
-                  o de objeto poco claro (<span class="chip cat-dudosa">Dudosa</span>)
-                  no entran: están en{" "}
-                  <a href="#posible-interes">Posible interés, a revisar</a>.
+            <section class="leyenda-tabla" aria-label="Leyenda">
+              <div>
+                <h4>Categoría</h4>
+                <p class="leyenda-intro">
+                  Según el objeto principal del contrato (objeto del pliego y
+                  CPV), confirmada en la revisión manual. Decide el resultado:
+                  entra si tiene alguna de estas tres.
                 </p>
-              )}
-            </div>
-            <div>
-              <h4>Encaje</h4>
-              <p class="leyenda-intro">
-                Informativo: no decide el resultado. Indica si es trabajo
-                directo para una agencia de desarrollo.
-              </p>
-              <dl>
-                <dt>
-                  <span class="chip si">Sí</span>
-                </dt>
-                <dd>
-                  El objeto es desarrollar, implantar, mantener, dar soporte o
-                  evolucionar software, webs, aplicaciones o plataformas
-                  (incluido SaaS y asistencia técnica informática centrada en
-                  software), o IA.
-                </dd>
-                <dt>
-                  <span class="chip dudosa">Dudosa</span>
-                </dt>
-                <dd>
-                  Relacionada con software, pero no es trabajo de una agencia de
-                  desarrollo: compra o renovación de licencias o suscripciones
-                  de productos de terceros sin desarrollo ni implantación, o
-                  servicios digitales adyacentes.
-                </dd>
-              </dl>
-            </div>
-            <div>
-              <h4>Estado de revisión</h4>
-              <dl>
-                <dt>
-                  <span class="chip ok">Revisión completa</span>
-                </dt>
-                <dd>
-                  Cada dato extraído se ha contrastado con el texto del pliego
-                  (búsquedas en el texto y comparación de cifras), y una persona
-                  ha confirmado o corregido cada uno.
-                </dd>
-                <dt>
-                  <span class="chip info">Verificación automática</span>
-                </dt>
-                <dd>
-                  La IA extrae los datos de los pliegos y se comprueban sin IA
-                  contra el anuncio y el texto de los pliegos (importes, baremo
-                  que suma 100, lugar de presentación, campos vacíos, prórrogas,
-                  duración, cifras que no aparecen en el pliego y fecha de
-                  cierre frente al anuncio), con correcciones puntuales a mano
-                  marcadas en la ficha.
-                </dd>
-              </dl>
-            </div>
-          </section>
+                <dl>
+                  <dt>
+                    <span class="chip cat-web">Web</span>
+                  </dt>
+                  <dd>Desarrollo o mantenimiento de webs o portales.</dd>
+                  <dt>
+                    <span class="chip cat-software">Software</span>
+                  </dt>
+                  <dd>
+                    Desarrollo, licencias, mantenimiento o SaaS de un programa o
+                    aplicación.
+                  </dd>
+                  <dt>
+                    <span class="chip cat-ia">IA</span>
+                  </dt>
+                  <dd>El objeto del contrato es inteligencia artificial.</dd>
+                </dl>
+                {aRevisar.length > 0 && (
+                  <p class="leyenda-intro leyenda-nota">
+                    Las de informática general (
+                    <span class="chip cat-servicios_ti">Servicios TI</span>) o
+                    de objeto poco claro (
+                    <span class="chip cat-dudosa">Dudosa</span>) no entran:
+                    están en{" "}
+                    <a href="#posible-interes">Posible interés, a revisar</a>.
+                  </p>
+                )}
+              </div>
+              <div>
+                <h4>Encaje</h4>
+                <p class="leyenda-intro">
+                  Informativo: no decide el resultado. Indica si es trabajo
+                  directo para una agencia de desarrollo.
+                </p>
+                <dl>
+                  <dt>
+                    <span class="chip si">Sí</span>
+                  </dt>
+                  <dd>
+                    El objeto es desarrollar, implantar, mantener, dar soporte o
+                    evolucionar software, webs, aplicaciones o plataformas
+                    (incluido SaaS y asistencia técnica informática centrada en
+                    software), o IA.
+                  </dd>
+                  <dt>
+                    <span class="chip dudosa">Dudosa</span>
+                  </dt>
+                  <dd>
+                    Relacionada con software, pero no es trabajo de una agencia
+                    de desarrollo: compra o renovación de licencias o
+                    suscripciones de productos de terceros sin desarrollo ni
+                    implantación, o servicios digitales adyacentes.
+                  </dd>
+                </dl>
+              </div>
+              <div>
+                <h4>Estado de revisión</h4>
+                <dl>
+                  <dt>
+                    <span class="chip ok">Revisión completa</span>
+                  </dt>
+                  <dd>
+                    Cada dato extraído se ha contrastado con el texto del pliego
+                    (búsquedas en el texto y comparación de cifras), y una
+                    persona ha confirmado o corregido cada uno.
+                  </dd>
+                  <dt>
+                    <span class="chip info">Verificación automática</span>
+                  </dt>
+                  <dd>
+                    La IA extrae los datos de los pliegos y se comprueban sin IA
+                    contra el anuncio y el texto de los pliegos (importes,
+                    baremo que suma 100, lugar de presentación, campos vacíos,
+                    prórrogas, duración, cifras que no aparecen en el pliego y
+                    fecha de cierre frente al anuncio), con correcciones
+                    puntuales a mano marcadas en la ficha.
+                  </dd>
+                </dl>
+              </div>
+            </section>
           </details>
 
           {grupos.length > 1 && (
@@ -762,558 +972,590 @@ const datosA = [
           )}
 
           {grupos.map((g) => (
-          <div
-            class="grupo"
-            id={"grupo-" + g.id}
-            data-grupo={g.id}
-            role={grupos.length > 1 ? "tabpanel" : undefined}
-            hidden={g.revisar}
-          >
-          {g.revisar && (
-            <p class="muted grupo-intro" id="posible-interes">
-              Relacionadas con la informática, pero su objeto principal no
-              es web, software ni IA: informática general (Servicios TI) o
-              un objeto poco claro (Dudosa). No se descartan: cada una
-              lleva el motivo para decidir. No cuentan en los indicadores.
-            </p>
-          )}
-          <div class="tabla-scroll">
-            <table class="listado" id={g.id}>
-              <colgroup>
-                <col class="col-cierre" />
-                <col />
-                <col class="col-organo" />
-                <col class="col-importe" />
-                <col class="col-plat" />
-                <col class="col-cat" />
-                <col class="col-baremo" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>Cierre</th>
-                  <th>Título</th>
-                  <th>Órgano</th>
-                  <th class="num">Sin IVA</th>
-                  <th>Plataforma</th>
-                  <th>Categoría</th>
-                  <th>Baremo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {g.lista.map((l) => {
-                  const r = reparto(l);
-                  const cats = ordenCat(l.categoria);
-                  const p = l.pliego ?? {};
-                  const c = p.cierre ?? {};
-                  const pg = p.cuanto_pagan ?? {};
-                  const [etqTxt, etqCls] = ETIQUETA[l.etiqueta] ?? [
-                    l.etiqueta,
-                    "",
-                  ];
-                  const [origTxt, origCls] = ORIGEN_DATOS[l.origen_datos] ?? [
-                    l.origen_datos,
-                    "pend",
-                  ];
-                  const corregido = (ruta) =>
-                    l.revision?.corregidos?.includes(ruta);
-                  const avisos = [
-                    ...(l.revision?.avisos ?? []),
-                    ...(l.revision?.avisos_verificacion ?? []).map((t) => ({
-                      texto: t,
-                    })),
-                  ];
-                  const texto = [l.titulo, l.organo, l.expediente, l.cpv]
-                    .join(" ")
-                    .toLowerCase();
-                  return (
-                    <>
-                      <tr
-                        class="fila"
-                        id={ancla(l)}
-                        tabindex="0"
-                        aria-expanded="false"
-                        data-cierre={cierre(l)}
-                        data-plat={l.plataforma}
-                        data-cat={cats.join(" ")}
-                        data-importe={importe(l, "importe_sin_iva") ?? ""}
-                        data-texto={texto}
-                      >
-                        <td class="celda-cierre">
-                          <span class="cierre-fecha">
-                            {fechaHora(cierre(l)) ?? "—"}
-                          </span>
-                          <span class="plazo" data-cierre={cierre(l)}></span>
-                        </td>
-                        <td>
-                          <span class="titulo-lic">{l.titulo}</span>
-                          <span class="meta">Exp. {l.expediente}</span>
-                          {g.revisar && l.motivo_categoria && (
-                            <span class="motivo-cat">{l.motivo_categoria}</span>
-                          )}
-                          {avisos.length > 0 && (
-                            <span class="chip aviso">
-                              ⚠ {avisos.length} aviso
-                              {avisos.length > 1 ? "s" : ""}
-                            </span>
-                          )}
-                        </td>
-                        <td class="celda-organo">
-                          <span class="organo-txt" title={l.organo}>{l.organo}</span>
-                        </td>
-                        <td class="num">
-                          {eur0(importe(l, "importe_sin_iva")) ?? "—"}
-                        </td>
-                        <td>
-                          <span class="chip plat">{l.plataforma}</span>
-                        </td>
-                        <td class="celda-cat">
-                          {cats.map((c) => (
-                            <span class={"chip cat-" + c}>
-                              {NOMBRE_CAT[c] ?? c}
-                            </span>
-                          ))}
-                        </td>
-                        <td>
-                          {r ? (
-                            <div
-                              class="reparto"
-                              title={`Precio ${r.precio} · Otros ${r.otros}`}
-                            >
-                              <div class="barra">
-                                <span
-                                  style={`width:${(r.precio / r.total) * 100}%`}
-                                ></span>
-                              </div>
-                              <small>
-                                Precio {r.precio} · Otros {r.otros}
-                              </small>
-                            </div>
-                          ) : (
-                            <small class="muted">—</small>
-                          )}
-                        </td>
-                      </tr>
-                      <tr class="detalle" data-de={ancla(l)} hidden>
-                        <td colspan="7">
-                          <article class="ficha">
-                            <header class="ficha-cab">
-                              <div>
-                                <div class="chips">
-                                  {cats.map((c) => (
-                                    <span class={"chip cat-" + c}>
-                                      {NOMBRE_CAT[c] ?? c}
-                                    </span>
-                                  ))}
-                                  <span class="chip plat">{l.plataforma}</span>
-                                  <span class={"chip " + origCls}>
-                                    {origTxt}
-                                  </span>
-                                  {l.estado && (
-                                    <span class="chip pend">
-                                      Estado: {l.estado}
-                                    </span>
+            <div
+              class="grupo"
+              id={"grupo-" + g.id}
+              data-grupo={g.id}
+              role={grupos.length > 1 ? "tabpanel" : undefined}
+              hidden={g.revisar}
+            >
+              {g.revisar && (
+                <p class="muted grupo-intro" id="posible-interes">
+                  Relacionadas con la informática, pero su objeto principal no
+                  es web, software ni IA: informática general (Servicios TI) o
+                  un objeto poco claro (Dudosa). No se descartan: cada una lleva
+                  el motivo para decidir. No cuentan en los indicadores.
+                </p>
+              )}
+              <div class="tabla-scroll">
+                <table class="listado" id={g.id}>
+                  <colgroup>
+                    <col class="col-cierre" />
+                    <col />
+                    <col class="col-organo" />
+                    <col class="col-importe" />
+                    <col class="col-plat" />
+                    <col class="col-cat" />
+                    <col class="col-baremo" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>Cierre</th>
+                      <th>Título</th>
+                      <th>Órgano</th>
+                      <th class="num">Sin IVA</th>
+                      <th>Plataforma</th>
+                      <th>Categoría</th>
+                      <th>Baremo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.lista.map((l) => {
+                      const r = reparto(l);
+                      const cats = ordenCat(l.categoria);
+                      const p = l.pliego ?? {};
+                      const c = p.cierre ?? {};
+                      const pg = p.cuanto_pagan ?? {};
+                      const [etqTxt, etqCls] = ETIQUETA[l.etiqueta] ?? [
+                        l.etiqueta,
+                        "",
+                      ];
+                      const [origTxt, origCls] = ORIGEN_DATOS[
+                        l.origen_datos
+                      ] ?? [l.origen_datos, "pend"];
+                      const corregido = (ruta) =>
+                        l.revision?.corregidos?.includes(ruta);
+                      const avisos = [
+                        ...(l.revision?.avisos ?? []),
+                        ...(l.revision?.avisos_verificacion ?? []).map((t) => ({
+                          texto: t,
+                        })),
+                      ];
+                      const texto = [l.titulo, l.organo, l.expediente, l.cpv]
+                        .join(" ")
+                        .toLowerCase();
+                      return (
+                        <>
+                          <tr
+                            class="fila"
+                            id={ancla(l)}
+                            tabindex="0"
+                            aria-expanded="false"
+                            data-cierre={cierre(l)}
+                            data-plat={l.plataforma}
+                            data-cat={cats.join(" ")}
+                            data-importe={importe(l, "importe_sin_iva") ?? ""}
+                            data-texto={texto}
+                          >
+                            <td class="celda-cierre">
+                              <span class="cierre-fecha">
+                                {fechaHora(cierre(l)) ?? "—"}
+                              </span>
+                              <span
+                                class="plazo"
+                                data-cierre={cierre(l)}
+                              ></span>
+                            </td>
+                            <td>
+                              <span class="titulo-lic">{l.titulo}</span>
+                              <span class="meta">Exp. {l.expediente}</span>
+                              {g.revisar && l.motivo_categoria && (
+                                <span class="motivo-cat">
+                                  {l.motivo_categoria}
+                                </span>
+                              )}
+                              {avisos.length > 0 && (
+                                <span class="chip aviso">
+                                  ⚠ {avisos.length} aviso
+                                  {avisos.length > 1 ? "s" : ""}
+                                </span>
+                              )}
+                            </td>
+                            <td class="celda-organo">
+                              <span class="organo-txt" title={l.organo}>
+                                {l.organo}
+                              </span>
+                            </td>
+                            <td class="num">
+                              {eur0(importe(l, "importe_sin_iva")) ?? "—"}
+                            </td>
+                            <td>
+                              <span class="chip plat">{l.plataforma}</span>
+                            </td>
+                            <td class="celda-cat">
+                              {cats.map((c) => (
+                                <span class={"chip cat-" + c}>
+                                  {NOMBRE_CAT[c] ?? c}
+                                </span>
+                              ))}
+                            </td>
+                            <td>
+                              {r ? (
+                                <div
+                                  class="reparto"
+                                  title={`Precio ${r.precio} · Otros ${r.otros}`}
+                                >
+                                  <div class="barra">
+                                    <span
+                                      style={`width:${(r.precio / r.total) * 100}%`}
+                                    ></span>
+                                  </div>
+                                  <small>
+                                    Precio {r.precio} · Otros {r.otros}
+                                  </small>
+                                </div>
+                              ) : (
+                                <small class="muted">—</small>
+                              )}
+                            </td>
+                          </tr>
+                          <tr class="detalle" data-de={ancla(l)} hidden>
+                            <td colspan="7">
+                              <article class="ficha">
+                                <header class="ficha-cab">
+                                  <div>
+                                    <div class="chips">
+                                      {cats.map((c) => (
+                                        <span class={"chip cat-" + c}>
+                                          {NOMBRE_CAT[c] ?? c}
+                                        </span>
+                                      ))}
+                                      <span class="chip plat">
+                                        {l.plataforma}
+                                      </span>
+                                      <span class={"chip " + origCls}>
+                                        {origTxt}
+                                      </span>
+                                      {l.estado && (
+                                        <span class="chip pend">
+                                          Estado: {l.estado}
+                                        </span>
+                                      )}
+                                      {l.republicada && (
+                                        <span class="chip rep">
+                                          Republicada (1.ª publicación{" "}
+                                          {l.primera_publicacion})
+                                        </span>
+                                      )}
+                                    </div>
+                                    <h3>{l.titulo}</h3>
+                                    <p class="meta">
+                                      {l.organo} · Expediente{" "}
+                                      <strong>{l.expediente}</strong>
+                                      {l.cpv && <> · CPV {l.cpv}</>}
+                                    </p>
+                                  </div>
+                                  <div class="ficha-enlaces">
+                                    <a
+                                      class="boton primario"
+                                      href={l.enlace}
+                                      target="_blank"
+                                      rel="noopener"
+                                    >
+                                      Ir al anuncio ↗
+                                    </a>
+                                  </div>
+                                </header>
+
+                                <div class="encaje">
+                                  <span class="etq-campo">Categoría</span>
+                                  <p>
+                                    {cats.length > 0 ? (
+                                      cats.map((c) => (
+                                        <span class={"chip cat-" + c}>
+                                          {NOMBRE_CAT[c] ?? c}
+                                        </span>
+                                      ))
+                                    ) : (
+                                      <span class="chip pend">
+                                        Sin categoría
+                                      </span>
+                                    )}{" "}
+                                    {cats.length > 0 &&
+                                      "Confirmada en la revisión manual."}
+                                    {g.revisar &&
+                                      " No entra en el resultado: posible interés, a revisar."}
+                                  </p>
+                                  {l.motivo_categoria && (
+                                    <p class="motivo">
+                                      Motivo: {l.motivo_categoria}
+                                    </p>
                                   )}
-                                  {l.republicada && (
-                                    <span class="chip rep">
-                                      Republicada (1.ª publicación{" "}
-                                      {l.primera_publicacion})
-                                    </span>
+                                  <span class="etq-campo encaje-sep">
+                                    Encaje (informativo)
+                                  </span>
+                                  <p>
+                                    <span class={"chip " + etqCls}>
+                                      {etqTxt}
+                                    </span>{" "}
+                                    {l.origen_etiqueta === "manual"
+                                      ? "Decidido en la revisión manual."
+                                      : "Propuesto por la IA (sin revisión manual)."}
+                                    {l.origen_etiqueta === "manual" &&
+                                      l.etiqueta_ia &&
+                                      l.etiqueta_ia !== l.etiqueta && (
+                                        <>
+                                          {" "}
+                                          La IA proponía «
+                                          {NOMBRE_ENCAJE[l.etiqueta_ia] ??
+                                            l.etiqueta_ia}
+                                          ».
+                                        </>
+                                      )}
+                                  </p>
+                                  {l.motivo && (
+                                    <p class="motivo">
+                                      Motivo de la IA: {l.motivo}
+                                    </p>
                                   )}
                                 </div>
-                                <h3>{l.titulo}</h3>
-                                <p class="meta">
-                                  {l.organo} · Expediente{" "}
-                                  <strong>{l.expediente}</strong>
-                                  {l.cpv && <> · CPV {l.cpv}</>}
-                                </p>
-                              </div>
-                              <div class="ficha-enlaces">
-                                <a
-                                  class="boton primario"
-                                  href={l.enlace}
-                                  target="_blank"
-                                  rel="noopener"
-                                >
-                                  Ir al anuncio ↗
-                                </a>
-                              </div>
-                            </header>
 
-                            <div class="encaje">
-                              <span class="etq-campo">Categoría</span>
-                              <p>
-                                {cats.length > 0 ? (
-                                  cats.map((c) => (
-                                    <span class={"chip cat-" + c}>
-                                      {NOMBRE_CAT[c] ?? c}
-                                    </span>
-                                  ))
-                                ) : (
-                                  <span class="chip pend">Sin categoría</span>
-                                )}{" "}
-                                {cats.length > 0 &&
-                                  "Confirmada en la revisión manual."}
-                                {g.revisar &&
-                                  " No entra en el resultado: posible interés, a revisar."}
-                              </p>
-                              {l.motivo_categoria && (
-                                <p class="motivo">
-                                  Motivo: {l.motivo_categoria}
-                                </p>
-                              )}
-                              <span class="etq-campo encaje-sep">
-                                Encaje (informativo)
-                              </span>
-                              <p>
-                                <span class={"chip " + etqCls}>{etqTxt}</span>{" "}
-                                {l.origen_etiqueta === "manual"
-                                  ? "Decidido en la revisión manual."
-                                  : "Propuesto por la IA (sin revisión manual)."}
-                                {l.origen_etiqueta === "manual" &&
-                                  l.etiqueta_ia &&
-                                  l.etiqueta_ia !== l.etiqueta && (
-                                    <>
-                                      {" "}
-                                      La IA proponía «
-                                      {NOMBRE_ENCAJE[l.etiqueta_ia] ??
-                                        l.etiqueta_ia}
-                                      ».
-                                    </>
-                                  )}
-                              </p>
-                              {l.motivo && (
-                                <p class="motivo">
-                                  Motivo de la IA: {l.motivo}
-                                </p>
-                              )}
-                            </div>
+                                {avisos.length > 0 && (
+                                  <div class="avisos">
+                                    <h4>Para revisar antes de decidir</h4>
+                                    <ul>
+                                      {avisos.map((a) => (
+                                        <li>
+                                          {a.texto}{" "}
+                                          {a.doc && doc(l, a.doc) && (
+                                            <a
+                                              href={
+                                                doc(l, a.doc) +
+                                                (a.pagina
+                                                  ? `#page=${a.pagina}`
+                                                  : "")
+                                              }
+                                              target="_blank"
+                                              rel="noopener"
+                                            >
+                                              Ver{" "}
+                                              {a.doc === "anuncio"
+                                                ? "anuncio"
+                                                : a.doc}
+                                              {a.donde ? ` (${a.donde})` : ""} ↗
+                                            </a>
+                                          )}
+                                          {a.imagen && (
+                                            <a
+                                              class="evidencia"
+                                              href={a.imagen}
+                                              target="_blank"
+                                              rel="noopener"
+                                              title="Abrir a tamaño completo"
+                                            >
+                                              <img
+                                                src={a.imagen}
+                                                loading="lazy"
+                                                alt={`Página ${a.pagina ?? ""} del ${a.doc}`}
+                                                style={`object-position: center ${a.foco ?? 0}%`}
+                                              />
+                                              <span>
+                                                Página {a.pagina} del {a.doc} ·
+                                                clic para ampliar
+                                              </span>
+                                            </a>
+                                          )}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
 
-                            {avisos.length > 0 && (
-                              <div class="avisos">
-                                <h4>Para revisar antes de decidir</h4>
-                                <ul>
-                                  {avisos.map((a) => (
-                                    <li>
-                                      {a.texto}{" "}
-                                      {a.doc && doc(l, a.doc) && (
-                                        <a
-                                          href={
-                                            doc(l, a.doc) +
-                                            (a.pagina
-                                              ? `#page=${a.pagina}`
-                                              : "")
-                                          }
-                                          target="_blank"
-                                          rel="noopener"
-                                        >
-                                          Ver{" "}
-                                          {a.doc === "anuncio"
-                                            ? "anuncio"
-                                            : a.doc}
-                                          {a.donde ? ` (${a.donde})` : ""} ↗
-                                        </a>
+                                {l.pliego ? (
+                                  <div class="bloques">
+                                    <section class="bloque">
+                                      <h4>Qué piden</h4>
+                                      <p>
+                                        {p.que_piden?.resumen ?? "No consta"}
+                                      </p>
+                                      {p.que_piden?.fuente && (
+                                        <p class="fuente">
+                                          Origen: {p.que_piden.fuente}
+                                        </p>
                                       )}
-                                      {a.imagen && (
-                                        <a
-                                          class="evidencia"
-                                          href={a.imagen}
-                                          target="_blank"
-                                          rel="noopener"
-                                          title="Abrir a tamaño completo"
-                                        >
-                                          <img
-                                            src={a.imagen}
-                                            loading="lazy"
-                                            alt={`Página ${a.pagina ?? ""} del ${a.doc}`}
-                                            style={`object-position: center ${a.foco ?? 0}%`}
-                                          />
-                                          <span>
-                                            Página {a.pagina} del {a.doc} · clic
-                                            para ampliar
-                                          </span>
-                                        </a>
-                                      )}
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
+                                    </section>
 
-                            {l.pliego ? (
-                              <div class="bloques">
-                                <section class="bloque">
-                                  <h4>Qué piden</h4>
-                                  <p>{p.que_piden?.resumen ?? "No consta"}</p>
-                                  {p.que_piden?.fuente && (
-                                    <p class="fuente">
-                                      Origen: {p.que_piden.fuente}
-                                    </p>
-                                  )}
-                                </section>
-
-                                <section class="bloque">
-                                  <h4>Cuánto pagan</h4>
-                                  <dl>
-                                    {hay(pg.importe_sin_iva) && (
-                                      <>
-                                        <dt>Presupuesto sin IVA</dt>
-                                        <dd>{eur(pg.importe_sin_iva)}</dd>
-                                      </>
-                                    )}
-                                    {hay(pg.importe_con_iva) && (
-                                      <>
-                                        <dt>Con IVA</dt>
-                                        <dd>{eur(pg.importe_con_iva)}</dd>
-                                      </>
-                                    )}
-                                    {hay(pg.valor_estimado) && (
-                                      <>
-                                        <dt>Valor estimado</dt>
-                                        <dd>{eur(pg.valor_estimado)}</dd>
-                                      </>
-                                    )}
-                                    {Array.isArray(pg.lotes) &&
-                                      pg.lotes.map((x, i) =>
-                                        typeof x === "object" && x !== null ? (
+                                    <section class="bloque">
+                                      <h4>Cuánto pagan</h4>
+                                      <dl>
+                                        {hay(pg.importe_sin_iva) && (
                                           <>
-                                            <dt>Lote {loteNombre(x, i)}</dt>
-                                            <dd>{loteTexto(x)}</dd>
+                                            <dt>Presupuesto sin IVA</dt>
+                                            <dd>{eur(pg.importe_sin_iva)}</dd>
                                           </>
-                                        ) : (
+                                        )}
+                                        {hay(pg.importe_con_iva) && (
                                           <>
-                                            <dt>Lote {i + 1}</dt>
-                                            <dd>{String(x)}</dd>
+                                            <dt>Con IVA</dt>
+                                            <dd>{eur(pg.importe_con_iva)}</dd>
                                           </>
-                                        ),
-                                      )}
-                                    {typeof pg.lotes === "string" && (
-                                      <>
-                                        <dt>Lotes</dt>
-                                        <dd>{pg.lotes}</dd>
-                                      </>
-                                    )}
-                                    {hay(pg.duracion) && (
-                                      <>
-                                        <dt>Duración</dt>
-                                        <dd>{pg.duracion}</dd>
-                                      </>
-                                    )}
-                                    {hay(pg.prorrogas) && (
-                                      <>
-                                        <dt>Prórrogas</dt>
-                                        <dd
-                                          class={
-                                            corregido("cuanto_pagan.prorrogas")
-                                              ? "corregido"
-                                              : ""
-                                          }
-                                        >
-                                          {pg.prorrogas}
-                                        </dd>
-                                      </>
-                                    )}
-                                    {hay(pg.forma_pago) && (
-                                      <>
-                                        <dt>Forma de pago</dt>
-                                        <dd>{pg.forma_pago}</dd>
-                                      </>
-                                    )}
-                                  </dl>
-                                  {pg.fuente && (
-                                    <p class="fuente">Origen: {pg.fuente}</p>
-                                  )}
-                                </section>
-
-                                <section class="bloque">
-                                  <h4>Cierre</h4>
-                                  <p class="cierre-grande">
-                                    {fechaHora(cierre(l)) ?? "Sin fecha"}
-                                  </p>
-                                  {c.etiqueta && (
-                                    <p>
-                                      <span class="chip info">
-                                        {c.etiqueta}
-                                      </span>
-                                    </p>
-                                  )}
-                                  {c.calculo && (
-                                    <p>
-                                      <span class="etq-campo">Nota</span>{" "}
-                                      {c.calculo}
-                                    </p>
-                                  )}
-                                  {c.regla && (
-                                    <p>
-                                      <span class="etq-campo">
-                                        Regla del pliego
-                                      </span>{" "}
-                                      {c.regla}
-                                    </p>
-                                  )}
-                                  <p
-                                    class={
-                                      corregido("cierre.lugar")
-                                        ? "corregido"
-                                        : ""
-                                    }
-                                  >
-                                    <span class="etq-campo">
-                                      Dónde se presenta
-                                    </span>{" "}
-                                    {c.lugar ?? "No consta"}
-                                  </p>
-                                  {c.requisitos_destacados && (
-                                    <p>
-                                      <span class="etq-campo">Requisitos</span>{" "}
-                                      {c.requisitos_destacados}
-                                    </p>
-                                  )}
-                                  {c.fuente && (
-                                    <p class="fuente">Origen: {c.fuente}</p>
-                                  )}
-                                </section>
-
-                                <section class="bloque ancho">
-                                  <h4>Baremo</h4>
-                                  <div class="tabla-scroll">
-                                    <table class="baremo">
-                                      <thead>
-                                        <tr>
-                                          <th>Criterio</th>
-                                          <th class="num">Puntos</th>
-                                          <th>Cómo se calcula</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        {(p.baremo?.tabla ?? []).map((f) => {
-                                          const anormal = RE_ANORMAL.test(
-                                            f.criterio ?? "",
-                                          );
-                                          const corr =
-                                            (anormal &&
-                                              corregido(
-                                                "baremo.anormalidad",
-                                              )) ||
-                                            l.revision?.corregidos?.some(
-                                              (k) =>
-                                                k.startsWith(
-                                                  "baremo.criterio:",
-                                                ) &&
-                                                (f.criterio ?? "")
-                                                  .toLowerCase()
-                                                  .startsWith(
-                                                    k.slice(16).toLowerCase(),
-                                                  ),
-                                            );
-                                          return (
-                                            <tr
+                                        )}
+                                        {hay(pg.valor_estimado) && (
+                                          <>
+                                            <dt>Valor estimado</dt>
+                                            <dd>{eur(pg.valor_estimado)}</dd>
+                                          </>
+                                        )}
+                                        {Array.isArray(pg.lotes) &&
+                                          pg.lotes.map((x, i) =>
+                                            typeof x === "object" &&
+                                            x !== null ? (
+                                              <>
+                                                <dt>Lote {loteNombre(x, i)}</dt>
+                                                <dd>{loteTexto(x)}</dd>
+                                              </>
+                                            ) : (
+                                              <>
+                                                <dt>Lote {i + 1}</dt>
+                                                <dd>{String(x)}</dd>
+                                              </>
+                                            ),
+                                          )}
+                                        {typeof pg.lotes === "string" && (
+                                          <>
+                                            <dt>Lotes</dt>
+                                            <dd>{pg.lotes}</dd>
+                                          </>
+                                        )}
+                                        {hay(pg.duracion) && (
+                                          <>
+                                            <dt>Duración</dt>
+                                            <dd>{pg.duracion}</dd>
+                                          </>
+                                        )}
+                                        {hay(pg.prorrogas) && (
+                                          <>
+                                            <dt>Prórrogas</dt>
+                                            <dd
                                               class={
-                                                anormal ? "fila-anormal" : ""
+                                                corregido(
+                                                  "cuanto_pagan.prorrogas",
+                                                )
+                                                  ? "corregido"
+                                                  : ""
                                               }
                                             >
-                                              <td>{f.criterio}</td>
-                                              <td class="num">
-                                                {f.puntos ?? "—"}
-                                              </td>
-                                              <td
-                                                class={corr ? "corregido" : ""}
-                                              >
-                                                {f.como_se_calcula ??
-                                                  "No consta"}
-                                              </td>
+                                              {pg.prorrogas}
+                                            </dd>
+                                          </>
+                                        )}
+                                        {hay(pg.forma_pago) && (
+                                          <>
+                                            <dt>Forma de pago</dt>
+                                            <dd>{pg.forma_pago}</dd>
+                                          </>
+                                        )}
+                                      </dl>
+                                      {pg.fuente && (
+                                        <p class="fuente">
+                                          Origen: {pg.fuente}
+                                        </p>
+                                      )}
+                                    </section>
+
+                                    <section class="bloque">
+                                      <h4>Cierre</h4>
+                                      <p class="cierre-grande">
+                                        {fechaHora(cierre(l)) ?? "Sin fecha"}
+                                      </p>
+                                      {c.etiqueta && (
+                                        <p>
+                                          <span class="chip info">
+                                            {c.etiqueta}
+                                          </span>
+                                        </p>
+                                      )}
+                                      {c.calculo && (
+                                        <p>
+                                          <span class="etq-campo">Nota</span>{" "}
+                                          {c.calculo}
+                                        </p>
+                                      )}
+                                      {c.regla && (
+                                        <p>
+                                          <span class="etq-campo">
+                                            Regla del pliego
+                                          </span>{" "}
+                                          {c.regla}
+                                        </p>
+                                      )}
+                                      <p
+                                        class={
+                                          corregido("cierre.lugar")
+                                            ? "corregido"
+                                            : ""
+                                        }
+                                      >
+                                        <span class="etq-campo">
+                                          Dónde se presenta
+                                        </span>{" "}
+                                        {c.lugar ?? "No consta"}
+                                      </p>
+                                      {c.requisitos_destacados && (
+                                        <p>
+                                          <span class="etq-campo">
+                                            Requisitos
+                                          </span>{" "}
+                                          {c.requisitos_destacados}
+                                        </p>
+                                      )}
+                                      {c.fuente && (
+                                        <p class="fuente">Origen: {c.fuente}</p>
+                                      )}
+                                    </section>
+
+                                    <section class="bloque ancho">
+                                      <h4>Baremo</h4>
+                                      <div class="tabla-scroll">
+                                        <table class="baremo">
+                                          <thead>
+                                            <tr>
+                                              <th>Criterio</th>
+                                              <th class="num">Puntos</th>
+                                              <th>Cómo se calcula</th>
                                             </tr>
-                                          );
-                                        })}
-                                      </tbody>
-                                    </table>
+                                          </thead>
+                                          <tbody>
+                                            {(p.baremo?.tabla ?? []).map(
+                                              (f) => {
+                                                const anormal = RE_ANORMAL.test(
+                                                  f.criterio ?? "",
+                                                );
+                                                const corr =
+                                                  (anormal &&
+                                                    corregido(
+                                                      "baremo.anormalidad",
+                                                    )) ||
+                                                  l.revision?.corregidos?.some(
+                                                    (k) =>
+                                                      k.startsWith(
+                                                        "baremo.criterio:",
+                                                      ) &&
+                                                      (f.criterio ?? "")
+                                                        .toLowerCase()
+                                                        .startsWith(
+                                                          k
+                                                            .slice(16)
+                                                            .toLowerCase(),
+                                                        ),
+                                                  );
+                                                return (
+                                                  <tr
+                                                    class={
+                                                      anormal
+                                                        ? "fila-anormal"
+                                                        : ""
+                                                    }
+                                                  >
+                                                    <td>{f.criterio}</td>
+                                                    <td class="num">
+                                                      {f.puntos ?? "—"}
+                                                    </td>
+                                                    <td
+                                                      class={
+                                                        corr ? "corregido" : ""
+                                                      }
+                                                    >
+                                                      {f.como_se_calcula ??
+                                                        "No consta"}
+                                                    </td>
+                                                  </tr>
+                                                );
+                                              },
+                                            )}
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                      {p.baremo?.fuente && (
+                                        <p class="fuente">
+                                          Origen: {p.baremo.fuente}
+                                        </p>
+                                      )}
+                                    </section>
                                   </div>
-                                  {p.baremo?.fuente && (
-                                    <p class="fuente">
-                                      Origen: {p.baremo.fuente}
+                                ) : (
+                                  <p class="vacio">
+                                    Pliegos pendientes de analizar.
+                                  </p>
+                                )}
+
+                                <footer class="ficha-pie">
+                                  <div class="documentos">
+                                    <span class="etq-campo">Documentos</span>
+                                    <a
+                                      href={l.enlace}
+                                      target="_blank"
+                                      rel="noopener"
+                                    >
+                                      Anuncio ↗
+                                    </a>
+                                    {docsOrdenados(l).map((d) => (
+                                      <a
+                                        href={d.url}
+                                        target="_blank"
+                                        rel="noopener"
+                                        title={d.nombre}
+                                      >
+                                        {d.tipo}: {d.nombre} ↗
+                                        {ORIGEN_DOC[d.origen] && (
+                                          <small class="origen-doc">
+                                            {" "}
+                                            ({ORIGEN_DOC[d.origen]})
+                                          </small>
+                                        )}
+                                      </a>
+                                    ))}
+                                  </div>
+                                  {l.pliegos?.detalle && (
+                                    <p class="nota-pliegos">
+                                      {l.pliegos.detalle}
                                     </p>
                                   )}
-                                </section>
-                              </div>
-                            ) : (
-                              <p class="vacio">
-                                Pliegos pendientes de analizar.
-                              </p>
-                            )}
-
-                            <footer class="ficha-pie">
-                              <div class="documentos">
-                                <span class="etq-campo">Documentos</span>
-                                <a
-                                  href={l.enlace}
-                                  target="_blank"
-                                  rel="noopener"
-                                >
-                                  Anuncio ↗
-                                </a>
-                                {docsOrdenados(l).map((d) => (
-                                  <a
-                                    href={d.url}
-                                    target="_blank"
-                                    rel="noopener"
-                                    title={d.nombre}
-                                  >
-                                    {d.tipo}: {d.nombre} ↗
-                                    {ORIGEN_DOC[d.origen] && (
-                                      <small class="origen-doc">
-                                        {" "}
-                                        ({ORIGEN_DOC[d.origen]})
-                                      </small>
-                                    )}
-                                  </a>
-                                ))}
-                              </div>
-                              {l.pliegos?.detalle && (
-                                <p class="nota-pliegos">{l.pliegos.detalle}</p>
-                              )}
-                              {(l.revision?.cifras_confirmadas ?? []).map(
-                                (x) => (
-                                  <p class="nota-pliegos">
-                                    Cifra confirmada en la revisión: {x.valor} —{" "}
-                                    {x.nota}
-                                  </p>
-                                ),
-                              )}
-                              {p.observaciones && (
-                                <details class="obs">
-                                  <summary>
-                                    Observaciones de la extracción automática
-                                  </summary>
-                                  <p
-                                    class={
-                                      corregido("observaciones")
-                                        ? "corregido"
-                                        : ""
-                                    }
-                                  >
-                                    {p.observaciones}
-                                  </p>
-                                </details>
-                              )}
-                              {l.revision?.corregidos?.length > 0 && (
-                                <p class="leyenda">
-                                  <span class="marca-corregido"></span> Campo
-                                  corregido en la revisión humana
-                                </p>
-                              )}
-                            </footer>
-                          </article>
-                        </td>
-                      </tr>
-                    </>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <p class="sin-resultados" hidden>
-            Ninguna licitación cumple los filtros.
-          </p>
-          </div>
+                                  {(l.revision?.cifras_confirmadas ?? []).map(
+                                    (x) => (
+                                      <p class="nota-pliegos">
+                                        Cifra confirmada en la revisión:{" "}
+                                        {x.valor} — {x.nota}
+                                      </p>
+                                    ),
+                                  )}
+                                  {p.observaciones && (
+                                    <details class="obs">
+                                      <summary>
+                                        Observaciones de la extracción
+                                        automática
+                                      </summary>
+                                      <p
+                                        class={
+                                          corregido("observaciones")
+                                            ? "corregido"
+                                            : ""
+                                        }
+                                      >
+                                        {p.observaciones}
+                                      </p>
+                                    </details>
+                                  )}
+                                  {l.revision?.corregidos?.length > 0 && (
+                                    <p class="leyenda">
+                                      <span class="marca-corregido"></span>{" "}
+                                      Campo corregido en la revisión humana
+                                    </p>
+                                  )}
+                                </footer>
+                              </article>
+                            </td>
+                          </tr>
+                        </>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p class="sin-resultados" hidden>
+                Ninguna licitación cumple los filtros.
+              </p>
+            </div>
           ))}
           <p class="pie">
             Generado el {datos.generado.replace("T", " ").slice(0, 16)}. Las
@@ -1335,99 +1577,107 @@ const datosA = [
               <span class="como-num">01</span>
               <span class="acordeon-txt">
                 <h2>Cómo encontré el camino</h2>
-                <span class="acordeon-resumen">Datos abiertos en lugar del buscador bloqueado.</span>
+                <span class="acordeon-resumen">
+                  Datos abiertos en lugar del buscador bloqueado.
+                </span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
             <div class="acordeon-cuerpo">
-            <p class="como-lead">
-              Antes de automatizar nada había que responder a una pregunta:{" "}
-              <strong>¿de dónde salen los datos?</strong>
-            </p>
-            <ol class="camino">
-              <li>
-                <span class="camino-paso">A</span>
-                <div>
-                  <h3>El buscador no se rastrea</h3>
-                  <p>
-                    Técnicamente se podría rastrear, pero su robots.txt (<code class="como-code">Disallow: /</code>)
-                    pide que no se haga, y se respeta. Tampoco se usa su API
-                    interna, porque está en el mismo servidor.
-                  </p>
-                </div>
-              </li>
-              <li>
-                <span class="camino-paso">B</span>
-                <div>
-                  <h3>Los datos abiertos de Hacienda</h3>
-                  <p>
-                    Hacienda publica esos mismos datos como datos abiertos, para
-                    reutilizarlos de forma automática. Son dos feeds:
-                  </p>
-                  <div class="feeds">
-                    <div class="feed">
-                      <span class="feed-t">Feed 1</span>
-                      <b>Perfiles alojados en la plataforma</b>
-                      <span class="feed-chips"><span class="chip plat">PLACSP</span></span>
-                    </div>
-                    <div class="feed">
-                      <span class="feed-t">Feed 2</span>
-                      <b>
-                        Licitaciones agregadas de {autonomicas.length || 7}{" "}
-                        plataformas autonómicas
-                      </b>
-                      <span class="feed-chips">
-                        {autonomicas.map((p) => (
-                          <span class="chip plat">{p}</span>
-                        ))}
-                      </span>
-                    </div>
+              <p class="como-lead">
+                Antes de automatizar nada había que responder a una pregunta:{" "}
+                <strong>¿de dónde salen los datos?</strong>
+              </p>
+              <ol class="camino">
+                <li>
+                  <span class="camino-paso">A</span>
+                  <div>
+                    <h3>El buscador no se rastrea</h3>
+                    <p>
+                      Técnicamente se podría rastrear, pero su robots.txt (
+                      <code class="como-code">Disallow: /</code>) pide que no se
+                      haga, y se respeta. Tampoco se usa su API interna, porque
+                      está en el mismo servidor.
+                    </p>
                   </div>
-                  <p class="camino-dato">
-                    Sin el segundo faltaba aproximadamente{" "}
-                    <strong>un tercio</strong>{sinPlacsp != null && cob
-                      ? ` (${n(sinPlacsp)} de las ${n(cob.total)} vigentes del ${fechaDiaMes}).`
-                      : "."}
-                  </p>
-                </div>
-              </li>
-              <li>
-                <span class="camino-paso">C</span>
-                <div>
-                  <h3>Exploración paso a paso, contrastada con herramientas</h3>
-                  <p>
-                    Primero se exploró con scripts sueltos, uno por paso:
-                    descargar, parsear, filtrar, clasificar, bajar pliegos y
-                    extraer. Cada resultado se contrastó con el texto de los
-                    pliegos y con el feed usando herramientas (extracción de
-                    texto, búsquedas con grep, comparación de cifras), y lo que
-                    no cuadraba se miró en la página concreta. Así salieron
-                    fallos reales:
-                  </p>
-                  <ul class="fallos">
-                    <li>Fórmulas del precio en imagen</li>
-                    <li>Importes anuales tomados como totales</li>
-                    <li>Un importe con IVA en el campo sin IVA</li>
-                    <li>Una referencia legal inventada por la IA</li>
-                  </ul>
-                </div>
-              </li>
-              <li>
-                <span class="camino-paso">D</span>
-                <div>
-                  <h3>Un sistema por módulos</h3>
-                  <p>
-                    Con lo aprendido, los scripts se convirtieron en un sistema
-                    por módulos:
-                  </p>
-                  <ul class="cualidades">
-                    <li>Configurable</li>
-                    <li>Incremental</li>
-                    <li>Portable · Linux, Windows y Mac</li>
-                  </ul>
-                </div>
-              </li>
-            </ol>
+                </li>
+                <li>
+                  <span class="camino-paso">B</span>
+                  <div>
+                    <h3>Los datos abiertos de Hacienda</h3>
+                    <p>
+                      Hacienda publica esos mismos datos como datos abiertos,
+                      para reutilizarlos de forma automática. Son dos feeds:
+                    </p>
+                    <div class="feeds">
+                      <div class="feed">
+                        <span class="feed-t">Feed 1</span>
+                        <b>Perfiles alojados en la plataforma</b>
+                        <span class="feed-chips">
+                          <span class="chip plat">PLACSP</span>
+                        </span>
+                      </div>
+                      <div class="feed">
+                        <span class="feed-t">Feed 2</span>
+                        <b>
+                          Licitaciones agregadas de {autonomicas.length || 7}{" "}
+                          plataformas autonómicas
+                        </b>
+                        <span class="feed-chips">
+                          {autonomicas.map((p) => (
+                            <span class="chip plat">{p}</span>
+                          ))}
+                        </span>
+                      </div>
+                    </div>
+                    <p class="camino-dato">
+                      Sin el segundo faltaba aproximadamente{" "}
+                      <strong>un tercio</strong>
+                      {sinPlacsp != null && cob
+                        ? ` (${n(sinPlacsp)} de las ${n(cob.total)} vigentes del ${fechaDiaMes}).`
+                        : "."}
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="camino-paso">C</span>
+                  <div>
+                    <h3>
+                      Exploración paso a paso, contrastada con herramientas
+                    </h3>
+                    <p>
+                      Primero se exploró con scripts sueltos, uno por paso:
+                      descargar, parsear, filtrar, clasificar, bajar pliegos y
+                      extraer. Cada resultado se contrastó con el texto de los
+                      pliegos y con el feed usando herramientas (extracción de
+                      texto, búsquedas con grep, comparación de cifras), y lo
+                      que no cuadraba se miró en la página concreta. Así
+                      salieron fallos reales:
+                    </p>
+                    <ul class="fallos">
+                      <li>Fórmulas del precio en imagen</li>
+                      <li>Importes anuales tomados como totales</li>
+                      <li>Un importe con IVA en el campo sin IVA</li>
+                      <li>Una referencia legal inventada por la IA</li>
+                    </ul>
+                  </div>
+                </li>
+                <li>
+                  <span class="camino-paso">D</span>
+                  <div>
+                    <h3>Un sistema por módulos</h3>
+                    <p>
+                      Con lo aprendido, los scripts se convirtieron en un
+                      sistema por módulos:
+                    </p>
+                    <ul class="cualidades">
+                      <li>Configurable</li>
+                      <li>Incremental</li>
+                      <li>Portable · Linux, Windows y Mac</li>
+                    </ul>
+                  </div>
+                </li>
+              </ol>
             </div>
           </details>
 
@@ -1437,64 +1687,67 @@ const datosA = [
               <span class="como-num">02</span>
               <span class="acordeon-txt">
                 <h2>El sistema</h2>
-                <span class="acordeon-resumen">10 pasos, la IA solo en dos.</span>
+                <span class="acordeon-resumen">
+                  10 pasos, la IA solo en dos.
+                </span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
             <div class="acordeon-cuerpo">
-
-            <ol class="flujo" aria-label="Pasos del sistema">
-              {FLUJO.map((p) => (
-                <li class={p.ia ? "con-ia" : ""}>
-                  {p.nombre}
-                  {p.ia && <span class="ia-marca">IA</span>}
-                </li>
-              ))}
-            </ol>
-            <p class="flujo-leyenda">
-              <span class="ia-marca">IA</span> La IA entra solo en dos pasos;
-              el resto es código que se puede comprobar.
-            </p>
-
-            <ol class="pasos">
-              {PASOS.map((p, i) => (
-                <li class={"paso" + (p.ia ? " con-ia" : "")}>
-                  <div class="paso-cab">
-                    <span class="paso-n">{String(i + 1).padStart(2, "0")}</span>
-                    <h3>{p.nombre}</h3>
-                    <span class={"paso-ia " + (p.ia ? "si" : "no")}>
-                      {p.ia ? "Con IA" : "Sin IA"}
-                    </span>
-                  </div>
-                  <p>{p.texto}</p>
-                  <code class="paso-mod">motor.{p.modulo}</code>
-                </li>
-              ))}
-            </ol>
-
-            <div class="embudo-como">
-              <h3>Embudo del {fechaDiaMes}</h3>
-              <ol>
-                {EMBUDO_COMO.map((x, i) => (
-                  <li style={`--i:${i}`}>
-                    <b>{n(x.n)}</b>
-                    <span>{x.txt}</span>
+              <ol class="flujo" aria-label="Pasos del sistema">
+                {FLUJO.map((p) => (
+                  <li class={p.ia ? "con-ia" : ""}>
+                    {p.nombre}
+                    {p.ia && <span class="ia-marca">IA</span>}
                   </li>
                 ))}
-                <li class="embudo-final" style={`--i:${EMBUDO_COMO.length}`}>
-                  <span class="embudo-mitad resultado">
-                    <b>{n(emb.resultado)}</b>
-                    <span>en el resultado</span>
-                  </span>
-                  {emb.a_revisar > 0 && (
-                    <span class="embudo-mitad revisar">
-                      <b>+{n(emb.a_revisar)}</b>
-                      <span>de posible interés</span>
-                    </span>
-                  )}
-                </li>
               </ol>
-            </div>
+              <p class="flujo-leyenda">
+                <span class="ia-marca">IA</span> La IA entra solo en dos pasos;
+                el resto es código que se puede comprobar.
+              </p>
+
+              <ol class="pasos">
+                {PASOS.map((p, i) => (
+                  <li class={"paso" + (p.ia ? " con-ia" : "")}>
+                    <div class="paso-cab">
+                      <span class="paso-n">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <h3>{p.nombre}</h3>
+                      <span class={"paso-ia " + (p.ia ? "si" : "no")}>
+                        {p.ia ? "Con IA" : "Sin IA"}
+                      </span>
+                    </div>
+                    <p>{p.texto}</p>
+                    <code class="paso-mod">motor.{p.modulo}</code>
+                  </li>
+                ))}
+              </ol>
+
+              <div class="embudo-como">
+                <h3>Embudo del {fechaDiaMes}</h3>
+                <ol>
+                  {EMBUDO_COMO.map((x, i) => (
+                    <li style={`--i:${i}`}>
+                      <b>{n(x.n)}</b>
+                      <span>{x.txt}</span>
+                    </li>
+                  ))}
+                  <li class="embudo-final" style={`--i:${EMBUDO_COMO.length}`}>
+                    <span class="embudo-mitad resultado">
+                      <b>{n(emb.resultado)}</b>
+                      <span>en el resultado</span>
+                    </span>
+                    {emb.a_revisar > 0 && (
+                      <span class="embudo-mitad revisar">
+                        <b>+{n(emb.a_revisar)}</b>
+                        <span>de posible interés</span>
+                      </span>
+                    )}
+                  </li>
+                </ol>
+              </div>
             </div>
           </details>
 
@@ -1504,7 +1757,9 @@ const datosA = [
               <span class="como-num">03</span>
               <span class="acordeon-txt">
                 <h2>Cómo lo dejaría funcionando solo cada día</h2>
-                <span class="acordeon-resumen">Dónde está hoy y qué haría para que funcione solo cada día.</span>
+                <span class="acordeon-resumen">
+                  Dónde está hoy y qué haría para que funcione solo cada día.
+                </span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
@@ -1514,15 +1769,15 @@ const datosA = [
                   <h3>Dónde está hoy el sistema</h3>
                   <ul class="prod-hoy">
                     <li>
-                      Cada paso es un módulo independiente
-                      (<code class="como-code">motor.fuentes</code>,{" "}
+                      Cada paso es un módulo independiente (
+                      <code class="como-code">motor.fuentes</code>,{" "}
                       <code class="como-code">motor.parseo</code>…{" "}
                       <code class="como-code">motor.exportacion</code>), y{" "}
                       <code class="como-code">pipeline.py</code> los lanza en
-                      orden con una sola orden (<code class="como-code">uv run pipeline</code>):
-                      se para en el primer error, respeta las cachés y no llama
-                      a la IA con nada nuevo sin{" "}
-                      <code class="como-code">--si-ia</code>.
+                      orden con una sola orden (
+                      <code class="como-code">uv run pipeline</code>): se para
+                      en el primer error, respeta las cachés y no llama a la IA
+                      con nada nuevo sin <code class="como-code">--si-ia</code>.
                     </li>
                     <li>
                       La descarga ya es incremental: solo baja lo nuevo desde la
@@ -1533,8 +1788,8 @@ const datosA = [
                     <li>
                       La IA tiene un proveedor intercambiable: en desarrollo,
                       Claude; en producción, la API de OpenAI (implementada con
-                      el SDK oficial). La clave se lee de una variable de entorno
-                      y nunca está en el repositorio.
+                      el SDK oficial). La clave se lee de una variable de
+                      entorno y nunca está en el repositorio.
                     </li>
                   </ul>
                 </section>
@@ -1549,14 +1804,15 @@ const datosA = [
                           Un temporizador de systemd en el VPS: un servicio de
                           tipo <code class="como-code">oneshot</code> y un
                           temporizador a las 6:00 con{" "}
-                          <code class="como-code">Persistent=true</code>, que lanza{" "}
-                          <code class="como-code">pipeline.py</code> con{" "}
-                          <code class="como-code">--fecha</code> del día anterior
-                          y lo ejecuta al arrancar si el servidor estaba apagado. Los
-                          logs van a <code class="como-code">journalctl</code>,
-                          nunca hay dos ejecuciones a la vez, y la clave se pasa
-                          con un <code class="como-code">EnvironmentFile</code>{" "}
-                          que solo puede leer root.
+                          <code class="como-code">Persistent=true</code>, que
+                          lanza <code class="como-code">pipeline.py</code> con{" "}
+                          <code class="como-code">--fecha</code> del día
+                          anterior y lo ejecuta al arrancar si el servidor
+                          estaba apagado. Los logs van a{" "}
+                          <code class="como-code">journalctl</code>, nunca hay
+                          dos ejecuciones a la vez, y la clave se pasa con un{" "}
+                          <code class="como-code">EnvironmentFile</code> que
+                          solo puede leer root.
                         </p>
                         <p class="prod-porque">
                           <strong>Por qué a las 6:00:</strong> el feed publica
@@ -1570,9 +1826,10 @@ const datosA = [
                       <span class="camino-paso">2</span>
                       <div>
                         <p>
-                          Al terminar: regenera la web (<code class="como-code">npm run build</code>)
-                          y envía un resumen con las licitaciones nuevas, la cola
-                          de revisión y el coste de la ejecución.
+                          Al terminar: regenera la web (
+                          <code class="como-code">npm run build</code>) y envía
+                          un resumen con las licitaciones nuevas, la cola de
+                          revisión y el coste de la ejecución.
                         </p>
                       </div>
                     </li>
@@ -1601,8 +1858,8 @@ const datosA = [
                   <h3>Dónde entra la IA y cuánto cuesta</h3>
                   <p class="prod-texto">
                     La IA nunca lee los pliegos completos: trabaja sobre el
-                    recorte, que conserva solo las secciones útiles (alrededor de
-                    la mitad del texto).
+                    recorte, que conserva solo las secciones útiles (alrededor
+                    de la mitad del texto).
                   </p>
                   <div class="tabla-scroll">
                     <table class="consultas prod-tabla">
@@ -1615,24 +1872,31 @@ const datosA = [
                       </thead>
                       <tbody>
                         <tr>
-                          <td><b>Clasificación</b> <span class="ia-marca">IA</span></td>
+                          <td>
+                            <b>Clasificación</b>{" "}
+                            <span class="ia-marca">IA</span>
+                          </td>
                           <td>1 al día, con todas las candidatas</td>
                           <td>~4.800</td>
                         </tr>
                         <tr>
-                          <td><b>Extracción</b> <span class="ia-marca">IA</span></td>
+                          <td>
+                            <b>Extracción</b> <span class="ia-marca">IA</span>
+                          </td>
                           <td>1 por licitación nueva</td>
-                          <td>~19.700 de media (máx. 50.600) + ~1.300 de salida</td>
+                          <td>
+                            ~19.700 de media (máx. 50.600) + ~1.300 de salida
+                          </td>
                         </tr>
                       </tbody>
                     </table>
                   </div>
                   <p class="prod-texto">
                     Un día como el 24/11 (23 licitaciones relacionadas) supone
-                    unos <strong>0,46 M tokens de entrada</strong>. La extracción
-                    es lo caro, sobre todo en pliegos largos con cuadros de
-                    características. Con un modelo pequeño, el coste es de
-                    céntimos por licitación, y queda registrado en cada
+                    unos <strong>0,46 M tokens de entrada</strong>. La
+                    extracción es lo caro, sobre todo en pliegos largos con
+                    cuadros de características. Con un modelo pequeño, el coste
+                    es de céntimos por licitación, y queda registrado en cada
                     ejecución. Solo se escalaría a un modelo mayor si fallan las
                     comprobaciones.
                   </p>
@@ -1647,7 +1911,11 @@ const datosA = [
               <span class="como-num">04</span>
               <span class="acordeon-txt">
                 <h2>Plataformas autonómicas</h2>
-                <span class="acordeon-resumen">{autonomicas.length} plataformas autonómicas incluidas, pliegos respetando el robots.txt de cada servidor y contraste con scraping en Cataluña.</span>
+                <span class="acordeon-resumen">
+                  {autonomicas.length} plataformas autonómicas incluidas,
+                  pliegos respetando el robots.txt de cada servidor y contraste
+                  con scraping en Cataluña.
+                </span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
@@ -1655,15 +1923,18 @@ const datosA = [
               <div class="prod">
                 <section class="prod-parte">
                   <p class="prod-texto">
-                    Las autonómicas ya están dentro. Las{" "}
-                    {autonomicas.length} comunidades que publican en su propia
-                    plataforma ({listaAutonomicas}) entran por el feed de
-                    plataformas agregadas de la PLACSP; el resto de comunidades
-                    publica directamente en la PLACSP.
+                    Las autonómicas ya están dentro. Las {autonomicas.length}{" "}
+                    comunidades que publican en su propia plataforma (
+                    {listaAutonomicas}) entran por el feed de plataformas
+                    agregadas de la PLACSP; el resto de comunidades publica
+                    directamente en la PLACSP.
                   </p>
                   {cob && (
                     <>
-                      <h3>Licitaciones vigentes del {fechaObjetivoCorta} por plataforma</h3>
+                      <h3>
+                        Licitaciones vigentes del {fechaObjetivoCorta} por
+                        plataforma
+                      </h3>
                       <ul class="cobertura-barras">
                         {Object.entries(cob.por_plataforma).map(([p, v]) => (
                           <li>
@@ -1685,19 +1956,19 @@ const datosA = [
                   <h3>Pliegos</h3>
                   <ul class="saas-lista">
                     <li>
-                      Se descargan desde el servidor de cada plataforma,
-                      leyendo antes su robots.txt.
+                      Se descargan desde el servidor de cada plataforma, leyendo
+                      antes su robots.txt.
                     </li>
                     <li>
                       <strong>Cataluña:</strong> solo de 18:00 a 07:00, la
-                      franja que pide su robots.txt; fuera de ella se dejan
-                      para la siguiente ejecución.
+                      franja que pide su robots.txt; fuera de ella se dejan para
+                      la siguiente ejecución.
                     </li>
                     <li>
                       <strong>Galicia:</strong> su robots.txt no permite el
                       acceso automático y no hay vía oficial para los
-                      documentos, así que se descargan a mano y el registro
-                      los marca como «descarga manual».
+                      documentos, así que se descargan a mano y el registro los
+                      marca como «descarga manual».
                     </li>
                   </ul>
                 </section>
@@ -1705,11 +1976,11 @@ const datosA = [
                 <section class="prod-parte">
                   <h3>Contraste</h3>
                   <p class="prod-texto">
-                    El {CAT_FECHA} se contrastó el feed con un scraper propio
-                    de la plataforma catalana: coinciden en{" "}
-                    {CAT_SCRAPING.ambos} licitaciones y las{" "}
-                    {SOLO_SCRAPING.length + SOLO_FEED.length} diferencias
-                    están explicadas; ninguna es de web, software o IA.{" "}
+                    El {CAT_FECHA} se contrastó el feed con un scraper propio de
+                    la plataforma catalana: coinciden en {CAT_SCRAPING.ambos}{" "}
+                    licitaciones y las {SOLO_SCRAPING.length + SOLO_FEED.length}{" "}
+                    diferencias están explicadas; ninguna es de web, software o
+                    IA.{" "}
                     <a
                       href="#cataluna"
                       class="enlace-comprueba"
@@ -1729,7 +2000,9 @@ const datosA = [
               <span class="como-num">05</span>
               <span class="acordeon-txt">
                 <h2>Cómo lo convertiría en un SaaS</h2>
-                <span class="acordeon-resumen">Catálogo común y perfil por cliente.</span>
+                <span class="acordeon-resumen">
+                  Catálogo común y perfil por cliente.
+                </span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
@@ -1740,88 +2013,205 @@ const datosA = [
                   registran, usuarios con roles, planes de suscripción y datos
                   aislados entre clientes. En las dos opciones se mantiene la
                   misma base: un catálogo común (cada licitación se analiza una
-                  sola vez para todos los clientes, lo que mantiene bajo el coste
-                  de IA), un perfil por cliente en lugar del filtro fijo del
-                  reto, y un frontend en React + Tailwind.
+                  sola vez para todos los clientes, lo que mantiene bajo el
+                  coste de IA), un perfil por cliente en lugar del filtro fijo
+                  del reto, y un frontend en React + Tailwind.
                 </p>
 
                 <div class="saas-opciones">
                   <article class="saas-opcion">
-                    <h3><span class="saas-opcion-n">Opción 1</span> Python con FastAPI o Django</h3>
+                    <h3>
+                      <span class="saas-opcion-n">Opción 1</span> Python con
+                      Django
+                    </h3>
                     <p class="saas-opcion-lead">
                       Es la más directa: el motor ya está en Python y el núcleo
                       del producto lo importa como módulo, sin red ni contrato
                       entre servicios.
                     </p>
-                    <ul class="saas-lista">
-                      <li>
-                        <strong><code class="como-code">Django</code>:</strong>{" "}
-                        autenticación, panel de administración, ORM y
-                        migraciones incluidos de serie. Multiempresa con{" "}
-                        <code class="como-code">django-tenants</code> (un esquema
-                        de PostgreSQL por cliente) o con un campo{" "}
-                        <code class="como-code">tenant_id</code> y filtros.
-                      </li>
-                      <li>
-                        <strong><code class="como-code">FastAPI</code>:</strong>{" "}
-                        asíncrono, validación con{" "}
-                        <code class="como-code">Pydantic</code>, documentación
-                        OpenAPI automática e inyección de dependencias para la
-                        autenticación. <code class="como-code">SQLAlchemy</code>{" "}
-                        y <code class="como-code">Alembic</code> para datos y
-                        migraciones.
-                      </li>
-                      <li>
-                        <strong>
-                          Trabajos en segundo plano con{" "}
-                          <code class="como-code">Celery</code> y{" "}
-                          <code class="como-code">Redis</code>/<code class="como-code">RabbitMQ</code>:
-                        </strong>{" "}
-                        el pipeline diario, la extracción de pliegos y las
-                        alertas.
-                      </li>
-                    </ul>
-                    <p class="saas-cuando">
-                      <strong>Cuándo:</strong> equipo pequeño, salida rápida al
-                      mercado y validación del producto. Un solo lenguaje, un
-                      solo despliegue.
-                    </p>
-                  </article>
 
-                  <article class="saas-opcion">
-                    <h3><span class="saas-opcion-n">Opción 2</span> Núcleo en Spring Boot + motor en Python</h3>
-                    <p class="saas-opcion-lead">
-                      El núcleo de negocio en Java y el motor como
-                      microservicio, sin reescribirlo.
-                    </p>
-
-                    <div class="saas-esquema" role="img" aria-label="Frontend, núcleo Spring Boot con PostgreSQL, cola y motor Python">
+                    <div
+                      class="saas-esquema"
+                      role="img"
+                      aria-label="Frontend, núcleo Django con el motor como módulo y PostgreSQL, cola Redis y workers Celery"
+                    >
                       <div class="saas-col">
-                        <span class="saas-pieza">Frontend<small>React + Tailwind</small></span>
+                        <span class="saas-pieza">
+                          Frontend<small>React + Tailwind</small>
+                        </span>
                       </div>
-                      <span class="saas-flecha" aria-hidden="true">→</span>
+                      <span class="saas-flecha" aria-hidden="true">
+                        →
+                      </span>
                       <div class="saas-col saas-col-nucleo">
-                        <span class="saas-pieza nucleo">Núcleo<small>Spring Boot</small></span>
-                        <span class="saas-flecha saas-flecha-v" aria-hidden="true">↔</span>
-                        <span class="saas-pieza db">PostgreSQL<small>datos aislados por cliente</small></span>
+                        <span class="saas-pieza nucleo">
+                          Núcleo + motor <span class="ia-marca">IA</span>
+                          <small>Django + DRF · motor como módulo</small>
+                        </span>
+                        <span
+                          class="saas-flecha saas-flecha-v"
+                          aria-hidden="true"
+                        >
+                          ↔
+                        </span>
+                        <span class="saas-pieza db">
+                          PostgreSQL<small>un esquema por cliente</small>
+                        </span>
                       </div>
-                      <span class="saas-flecha" aria-hidden="true">↔</span>
+                      <span class="saas-flecha" aria-hidden="true">
+                        ↔
+                      </span>
                       <div class="saas-col">
-                        <span class="saas-pieza cola">Cola</span>
+                        <span class="saas-pieza cola">
+                          Cola<small>Redis</small>
+                        </span>
                       </div>
-                      <span class="saas-flecha" aria-hidden="true">↔</span>
+                      <span class="saas-flecha" aria-hidden="true">
+                        ↔
+                      </span>
                       <div class="saas-col">
-                        <span class="saas-pieza con-ia">Motor <span class="ia-marca">IA</span><small>Python</small></span>
+                        <span class="saas-pieza">
+                          Workers<small>Celery</small>
+                        </span>
                       </div>
                     </div>
 
                     <ul class="saas-lista">
                       <li>
-                        <strong><code class="como-code">Spring Security</code>:</strong>{" "}
-                        OAuth2/OIDC con un proveedor de identidad
-                        (<code class="como-code">Keycloak</code>), permisos por
-                        rol y organización a nivel de método
-                        (<code class="como-code">@PreAuthorize</code>), y
+                        <strong>
+                          <code class="como-code">Django</code> +{" "}
+                          <code class="como-code">Django REST Framework</code>:
+                        </strong>{" "}
+                        API para el frontend React, serializadores con
+                        validación y documentación OpenAPI (
+                        <code class="como-code">drf-spectacular</code>).
+                      </li>
+                      <li>
+                        <strong>Seguridad:</strong> autenticación de Django con
+                        OIDC (<code class="como-code">Keycloak</code>) o{" "}
+                        <code class="como-code">allauth</code>, permisos por rol
+                        y organización, y protección de serie frente a CSRF, XSS
+                        e inyección SQL.
+                      </li>
+                      <li>
+                        <strong>Multiempresa:</strong>{" "}
+                        <code class="como-code">django-tenants</code> (un
+                        esquema de PostgreSQL por cliente) sobre el catálogo
+                        común compartido; migraciones de Django versionadas;
+                        transacciones con <code class="como-code">atomic</code>.
+                      </li>
+                      <li>
+                        <strong>
+                          Panel de administración de Django como cola de
+                          revisión humana:
+                        </strong>{" "}
+                        lo que marca la verificación se revisa y se corrige ahí,
+                        sin desarrollar otra interfaz.
+                      </li>
+                      <li>
+                        <strong>
+                          Trabajos en segundo plano con{" "}
+                          <code class="como-code">Celery</code> +{" "}
+                          <code class="como-code">Redis</code> y{" "}
+                          <code class="como-code">django-celery-beat</code> para
+                          la programación:
+                        </strong>{" "}
+                        el pipeline diario, la extracción de pliegos y las
+                        alertas.
+                      </li>
+                      <li>
+                        <strong>IA con control de cuotas:</strong> tokens
+                        registrados por cliente con límites diarios y mensuales;{" "}
+                        <code class="como-code">pgvector</code> para el encaje.
+                      </li>
+                      <li>
+                        <strong>Calidad:</strong>{" "}
+                        <code class="como-code">pytest-django</code>,{" "}
+                        <code class="como-code">ruff</code>,{" "}
+                        <code class="como-code">mypy</code> con{" "}
+                        <code class="como-code">django-stubs</code>,{" "}
+                        <code class="como-code">bandit</code> y{" "}
+                        <code class="como-code">pip-audit</code>; errores y
+                        métricas con <code class="como-code">Sentry</code>.
+                      </li>
+                    </ul>
+                    <p class="saas-opcion-lead">
+                      Alternativa: FastAPI, si solo hiciera falta una API
+                      ligera; Django trae resuelto lo que un SaaS necesita
+                      (usuarios, permisos, administración, migraciones,
+                      multiempresa).
+                    </p>
+                    <p class="saas-cuando">
+                      <strong>Cuándo:</strong> un equipo que trabaja en Python,
+                      con un solo lenguaje y un solo despliegue para el
+                      producto, el motor y la IA. Escala lejos: Instagram
+                      funciona sobre Django.
+                    </p>
+                  </article>
+
+                  <article class="saas-opcion">
+                    <h3>
+                      <span class="saas-opcion-n">Opción 2</span> Núcleo en
+                      Spring Boot + motor en Python
+                    </h3>
+                    <p class="saas-opcion-lead">
+                      El núcleo de negocio en Java y el motor como
+                      microservicio, sin reescribirlo.
+                    </p>
+
+                    <div
+                      class="saas-esquema"
+                      role="img"
+                      aria-label="Frontend, núcleo Spring Boot con PostgreSQL, cola y motor Python"
+                    >
+                      <div class="saas-col">
+                        <span class="saas-pieza">
+                          Frontend<small>React + Tailwind</small>
+                        </span>
+                      </div>
+                      <span class="saas-flecha" aria-hidden="true">
+                        →
+                      </span>
+                      <div class="saas-col saas-col-nucleo">
+                        <span class="saas-pieza nucleo">
+                          Núcleo<small>Spring Boot</small>
+                        </span>
+                        <span
+                          class="saas-flecha saas-flecha-v"
+                          aria-hidden="true"
+                        >
+                          ↔
+                        </span>
+                        <span class="saas-pieza db">
+                          PostgreSQL<small>datos aislados por cliente</small>
+                        </span>
+                      </div>
+                      <span class="saas-flecha" aria-hidden="true">
+                        ↔
+                      </span>
+                      <div class="saas-col">
+                        <span class="saas-pieza cola">Cola</span>
+                      </div>
+                      <span class="saas-flecha" aria-hidden="true">
+                        ↔
+                      </span>
+                      <div class="saas-col">
+                        <span class="saas-pieza con-ia">
+                          Motor <span class="ia-marca">IA</span>
+                          <small>Python</small>
+                        </span>
+                      </div>
+                    </div>
+
+                    <ul class="saas-lista">
+                      <li>
+                        <strong>
+                          <code class="como-code">Spring Security</code>:
+                        </strong>{" "}
+                        OAuth2/OIDC con un proveedor de identidad (
+                        <code class="como-code">Keycloak</code>), permisos por
+                        rol y organización a nivel de método (
+                        <code class="como-code">@PreAuthorize</code>), y
                         protección por defecto ante los ataques web habituales.
                       </li>
                       <li>
@@ -1837,7 +2227,9 @@ const datosA = [
                         para migraciones versionadas.
                       </li>
                       <li>
-                        <strong>Contenedor de beans e inyección de dependencias:</strong>{" "}
+                        <strong>
+                          Contenedor de beans e inyección de dependencias:
+                        </strong>{" "}
                         servicios desacoplados y fáciles de probar. Validación
                         con <code class="como-code">Bean Validation</code>, DTOs
                         con <code class="como-code">records</code> (o{" "}
@@ -1854,8 +2246,8 @@ const datosA = [
                       </li>
                       <li>
                         <strong>
-                          Comunicación con el motor por cola
-                          (<code class="como-code">Spring AMQP</code> +{" "}
+                          Comunicación con el motor por cola (
+                          <code class="como-code">Spring AMQP</code> +{" "}
                           <code class="como-code">RabbitMQ</code>):
                         </strong>{" "}
                         el núcleo encarga los trabajos y el motor los procesa.
@@ -1863,27 +2255,62 @@ const datosA = [
                       </li>
                     </ul>
                     <p class="saas-cuando">
-                      <strong>Cuándo:</strong> producto con mucha lógica de
-                      negocio (planes, permisos, facturación, auditoría), que va
-                      a crecer y a mantener un equipo durante años.
+                      <strong>Cuándo:</strong> la empresa ya trabaja en Java, o
+                      el núcleo de negocio y el motor los mantienen equipos
+                      distintos y se quiere tipado estricto en compilación.
+                      Separar en dos servicios tiene un coste (cola y contrato
+                      entre ellos) que solo compensa en ese caso.
                     </p>
                   </article>
                 </div>
 
+                <article class="saas-opcion" style="margin-bottom: 1.2rem">
+                  <h3>La IA en el SaaS</h3>
+                  <ul class="saas-lista">
+                    <li>
+                      <strong>Cada pliego se analiza una sola vez</strong>{" "}
+                      (identificado por su SHA-256) y se comparte entre
+                      clientes: el coste de IA no crece con los clientes.
+                    </li>
+                    <li>
+                      <strong>Extracción con salida estructurada</strong>{" "}
+                      (esquema JSON) y modelo pequeño sobre texto recortado; si
+                      la verificación falla, se reintenta con un modelo mayor;
+                      las páginas con fórmula en imagen, a un modelo con visión.
+                    </li>
+                    <li>
+                      <strong>Encaje por cliente con embeddings</strong> (
+                      <code class="como-code">pgvector</code>): su perfil
+                      (servicios, solvencia, equipo) frente al objeto y el CPV;
+                      la IA explica por qué encaja. Avisa, no decide.
+                    </li>
+                    <li>
+                      <strong>RAG donde aporta:</strong> preguntas sobre un
+                      pliego largo con respuesta que cita cláusula y página;
+                      histórico de adjudicaciones (quién gana y con qué baja)
+                      para decidir si presentarse; borrador de memoria técnica a
+                      partir de memorias anteriores del cliente.
+                    </li>
+                    <li>
+                      <strong>Las correcciones humanas</strong> (
+                      <code class="como-code">revision.json</code>) como
+                      conjunto de evaluación para medir cada cambio de modelo o
+                      de prompt. Sin fine-tuning.
+                    </li>
+                  </ul>
+                </article>
+
                 <aside class="saas-vision">
-                  <h3>Nuestra visión</h3>
                   <p>
                     Las dos opciones escalan: la escalabilidad la da la
                     arquitectura (catálogo común, cola y trabajos
-                    independientes), no el lenguaje. La diferencia está en el
-                    producto y en el equipo. Para validar rápido, Python. Si el
-                    SaaS se plantea desde el principio como producto a gran
-                    escala, con un dominio de negocio amplio y un equipo
-                    creciendo, apostaría por Spring Boot para el núcleo: su
-                    ecosistema (seguridad, transacciones, tipado, convenciones)
-                    reduce errores donde más duelen, en permisos, datos de
-                    clientes y facturación. Y el motor sigue en Python, donde su
-                    ecosistema de scraping, PDF e IA no tiene rival.
+                    independientes), no el lenguaje. Lo que decide es el equipo.
+                    Para este caso, con el motor y la IA ya en Python y un
+                    equipo pequeño, empezaría con Django: un solo lenguaje y
+                    todo lo de un SaaS resuelto de serie. Si el producto
+                    creciera con equipos separados o en una empresa con base
+                    Java, el núcleo pasaría a Spring Boot sin tocar el motor,
+                    porque ya va por su lado.
                   </p>
                 </aside>
               </div>
@@ -1895,7 +2322,10 @@ const datosA = [
             <h2>Buenas prácticas aplicadas</h2>
             <ul>
               <li class="practica-fuente">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" /><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" />
+                  <path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12" />
+                </svg>
                 <h3>Fuente oficial primero</h3>
                 <p>
                   Antes de rastrear nada se buscó una vía oficial: los datos
@@ -1904,7 +2334,10 @@ const datosA = [
                 </p>
               </li>
               <li class="practica-descarga">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6z" /><path d="M12 8v6.5M9.2 11.8L12 14.6l2.8-2.8" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6z" />
+                  <path d="M12 8v6.5M9.2 11.8L12 14.6l2.8-2.8" />
+                </svg>
                 <h3>Descarga respetuosa</h3>
                 <ul class="practica-lista">
                   <li>
@@ -1934,7 +2367,11 @@ const datosA = [
                 </ul>
               </li>
               <li class="practica-traza">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4" /><path d="M9.5 14.5l2 2 3.5-4" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 3h7l4 4v14H7z" />
+                  <path d="M14 3v4h4" />
+                  <path d="M9.5 14.5l2 2 3.5-4" />
+                </svg>
                 <h3>Trazabilidad</h3>
                 <p>
                   Cada dato de la ficha cita su documento y su página. Si el
@@ -1944,12 +2381,15 @@ const datosA = [
                 </p>
               </li>
               <li class="practica-ia">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+                  <path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" />
+                </svg>
                 <h3>IA con control</h3>
                 <p>
-                  La IA solo entra en dos pasos, siempre sobre texto recortado
-                  y solo con lo nuevo. Una verificación sin IA marca lo dudoso,
-                  y una persona decide.
+                  La IA solo entra en dos pasos, siempre sobre texto recortado y
+                  solo con lo nuevo. Una verificación sin IA marca lo dudoso, y
+                  una persona decide.
                 </p>
               </li>
             </ul>
@@ -2008,8 +2448,8 @@ const datosA = [
                     <div>
                       relacionadas con la informática
                       <small>
-                        Encaje «sí» ({emb.si}) o «dudosa» ({emb.dudosas}) tras la
-                        clasificación; se descartan {emb.no} ajenas (obras,
+                        Encaje «sí» ({emb.si}) o «dudosa» ({emb.dudosas}) tras
+                        la clasificación; se descartan {emb.no} ajenas (obras,
                         suministros, eventos…).
                       </small>
                     </div>
@@ -2066,15 +2506,80 @@ const datosA = [
                   contar, por eso el total baja con los días. El resultado de
                   este panel no cambia, porque se fija en lo publicado el{" "}
                   {fechaObjetivoCorta}.
-                  {emb.publicadas_criterio_buscador != null && (
-                    <>
-                      {" "}
-                      Con el mismo criterio que el buscador (estado «Publicada»
-                      y cualquier anuncio ese día), los datos del feed dan{" "}
-                      {n(emb.publicadas_criterio_buscador)}.
-                    </>
-                  )}
                 </p>
+
+                {emb.publicadas_criterio_buscador != null && (
+                  <>
+                    <h3 class="verif-h3">De la consulta al resultado</h3>
+                    <table class="consultas">
+                      <thead>
+                        <tr>
+                          <th>Cifra</th>
+                          <th>Qué cuenta</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <b>{n(emb.publicadas_criterio_buscador)}</b>
+                          </td>
+                          <td>
+                            Mismo criterio que el buscador: «Publicada» y
+                            cualquier anuncio el {fechaDiaMes}.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <b>{n(emb.publicadas)}</b>
+                          </td>
+                          <td>
+                            Criterio del panel: anuncio de licitación o de
+                            pliegos el {fechaDiaMes}, en cualquier estado salvo
+                            anulada (
+                            {ESTADOS_PUBLICADAS.map(
+                              ([e, v]) => `${e} ${n(v)}`,
+                            ).join(" · ")}
+                            ).
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <b>−{n(emb.plazo_vencido)}</b>
+                          </td>
+                          <td>
+                            Con el plazo de presentación ya vencido el{" "}
+                            {fechaDiaMes}
+                            {exc && (
+                              <>
+                                {" "}
+                                (<a href="#excluidas-plazo">ver cuáles ↓</a>)
+                              </>
+                            )}{" "}
+                            → <b>{n(emb.vigentes)}</b> vigentes.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <b>{n(emb.candidatas)}</b>
+                          </td>
+                          <td>
+                            candidatas → <b>{n(emb.relacionadas)}</b>{" "}
+                            relacionadas → <b>{n(emb.resultado)}</b> resultado +{" "}
+                            <b>{n(emb.a_revisar)}</b> posible interés.
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p class="nota">
+                      El buscador cuenta {soloAnuncioPrevio} que solo tuvieron
+                      un anuncio previo ese día (no abre plazo); el panel no. Y
+                      el panel incluye las que ya pasaron a evaluación o
+                      adjudicación, que el buscador deja de contar: por eso{" "}
+                      {n(emb.publicadas)} frente a{" "}
+                      {n(emb.publicadas_criterio_buscador)}.
+                    </p>
+                  </>
+                )}
               </section>
             )}
           </div>
@@ -2084,10 +2589,10 @@ const datosA = [
               <h2>Excluidas por plazo vencido ({n(exc.total)})</h2>
               <p class="excl-texto">
                 Tienen un anuncio de licitación publicado el {fechaDiaMes}, pero
-                su plazo de presentación (<code>TenderSubmissionDeadlinePeriod</code>
-                en el feed) terminó
-                antes de ese día: ya no se podía presentar oferta.{" "}
-                {n(excAgregadas)} llegan por la agregación autonómica,{" "}
+                su plazo de presentación (
+                <code>TenderSubmissionDeadlinePeriod</code>
+                en el feed) terminó antes de ese día: ya no se podía presentar
+                oferta. {n(excAgregadas)} llegan por la agregación autonómica,{" "}
                 {n(excEuskadi)} de ellas de Euskadi, que vuelve a etiquetar como
                 anuncio de licitación publicaciones posteriores al cierre.{" "}
                 {n(exc.republicadas)} son republicadas, con un primer anuncio
@@ -2134,7 +2639,9 @@ const datosA = [
                     {excPorEstado.map((x) => (
                       <tr>
                         <td>{ESTADO_NOMBRE[x.e] ?? x.e}</td>
-                        <td class="num"><b>{n(x.total)}</b></td>
+                        <td class="num">
+                          <b>{n(x.total)}</b>
+                        </td>
                         <td class="num">{n(x.agregadas)}</td>
                         <td class="num">{n(x.placsp)}</td>
                       </tr>
@@ -2148,9 +2655,9 @@ const datosA = [
                   <span class="etq-campo">Ejemplo</span>
                   <p>
                     <strong>1952</strong> · Mantenimiento, evolutivos y soporte
-                    de Microsoft Dynamics 365 Business Central (IHOBE,
-                    Euskadi), {eur0(ej1952.importe_sin_iva)} sin IVA. El plazo
-                    terminó el {diaHora(ej1952.plazo_feed).dia} a las{" "}
+                    de Microsoft Dynamics 365 Business Central (IHOBE, Euskadi),{" "}
+                    {eur0(ej1952.importe_sin_iva)} sin IVA. El plazo terminó el{" "}
+                    {diaHora(ej1952.plazo_feed).dia} a las{" "}
                     {diaHora(ej1952.plazo_feed).hora} y el {fechaDiaMes} se
                     volvió a publicar ya en evaluación. Sin esta regla habría
                     entrado en el resultado como «sí».
@@ -2243,25 +2750,45 @@ const datosA = [
             </p>
             <div class="verif-grid">
               <ul class="verif-checks">
-                <li>Importes frente al feed (sin IVA, con IVA y valor estimado) y que el IVA cuadre</li>
+                <li>
+                  Importes frente al feed (sin IVA, con IVA y valor estimado) y
+                  que el IVA cuadre
+                </li>
                 <li>Baremo: que sume 100 y que cada criterio tenga puntos</li>
-                <li>Campos vacíos (lugar de presentación, duración, forma de pago…) y fila de ofertas anormalmente bajas</li>
-                <li>Prórroga vacía o «No consta»: ¿no hay prórroga o el pliego no lo dice?</li>
+                <li>
+                  Campos vacíos (lugar de presentación, duración, forma de
+                  pago…) y fila de ofertas anormalmente bajas
+                </li>
+                <li>
+                  Prórroga vacía o «No consta»: ¿no hay prórroga o el pliego no
+                  lo dice?
+                </li>
                 <li>Duraciones que no cuadran («4 años (216 meses)»)</li>
-                <li>Lugar de presentación con direcciones o correos en vez de la plataforma</li>
-                <li>Cifras de la extracción que no aparecen en el texto de los pliegos</li>
+                <li>
+                  Lugar de presentación con direcciones o correos en vez de la
+                  plataforma
+                </li>
+                <li>
+                  Cifras de la extracción que no aparecen en el texto de los
+                  pliegos
+                </li>
                 <li>Fecha de cierre frente a la del anuncio</li>
               </ul>
               <div class="verif-antes">
                 <p class="verif-antes-n">
                   <b>{VERIF_ANTES.con_avisos}</b>
-                  <span>de {VERIF_ANTES.total} marcadas sobre las extracciones originales</span>
+                  <span>
+                    de {VERIF_ANTES.total} marcadas sobre las extracciones
+                    originales
+                  </span>
                 </p>
                 <ul>
                   {VERIF_ANTES.tipos.map(([t, v]) => (
                     <li>
                       <span>{t}</span>
-                      <span class="verif-barra"><span style={`width:${(v / 4) * 100}%`}></span></span>
+                      <span class="verif-barra">
+                        <span style={`width:${(v / 4) * 100}%`}></span>
+                      </span>
                       <b>{v}</b>
                     </li>
                   ))}
@@ -2277,56 +2804,83 @@ const datosA = [
             <div class="verif-casos">
               <article class="verif-caso">
                 <span class="verif-tipo">Fórmula en imagen</span>
-                <h4>ICUB · <a href={fichaDe("006_26001719")}>006_26001719</a></h4>
+                <h4>
+                  ICUB · <a href={fichaDe("006_26001719")}>006_26001719</a>
+                </h4>
                 <p>
-                  La fórmula del precio es una imagen en el PCAP (cl. 10.4.1, pág.
-                  21) y no se puede extraer como texto. La extracción automática
-                  devolvía una fórmula proporcional (precio mínimo / precio
-                  ofertado) que no es la del pliego. Se transcribió a mano:
-                  (precio máximo − ofertado) / (precio máximo − mejor precio) ×
-                  puntos. En 1223 pasa lo mismo (pág. 15), pero el pliego repite
-                  la fórmula en texto.
+                  La fórmula del precio es una imagen en el PCAP (cl. 10.4.1,
+                  pág. 21) y no se puede extraer como texto. La extracción
+                  automática devolvía una fórmula proporcional (precio mínimo /
+                  precio ofertado) que no es la del pliego. Se transcribió a
+                  mano: (precio máximo − ofertado) / (precio máximo − mejor
+                  precio) × puntos. En 1223 pasa lo mismo (pág. 15), pero el
+                  pliego repite la fórmula en texto.
                 </p>
-                <a class="evidencia" href="evidencias/icub_formula_p21.png" target="_blank" rel="noopener" title="Abrir a tamaño completo">
-                  <img src="evidencias/icub_formula_p21.png" loading="lazy" alt="Página 21 del PCAP de ICUB con la fórmula del precio en imagen" style="object-position: center 45%" />
+                <a
+                  class="evidencia"
+                  href="evidencias/icub_formula_p21.png"
+                  target="_blank"
+                  rel="noopener"
+                  title="Abrir a tamaño completo"
+                >
+                  <img
+                    src="evidencias/icub_formula_p21.png"
+                    loading="lazy"
+                    alt="Página 21 del PCAP de ICUB con la fórmula del precio en imagen"
+                    style="object-position: center 45%"
+                  />
                   <span>Página 21 del PCAP · clic para ampliar</span>
                 </a>
               </article>
               <article class="verif-caso">
                 <span class="verif-tipo">Prórrogas vacías</span>
-                <h4>GLPI · <a href={fichaDe("8004330008-2026-0011604")}>8004330008-2026-0011604</a></h4>
+                <h4>
+                  GLPI ·{" "}
+                  <a href={fichaDe("8004330008-2026-0011604")}>
+                    8004330008-2026-0011604
+                  </a>
+                </h4>
                 <p>
-                  El cuadro resumen marca «Pròrroga: NO» (PCAP pág. 4), aunque la
-                  pág. 12 tiene el texto genérico de prórroga. Corregidas también
-                  en 55027/2026, CONMIX y Toad (26/ANT/54046).
+                  El cuadro resumen marca «Pròrroga: NO» (PCAP pág. 4), aunque
+                  la pág. 12 tiene el texto genérico de prórroga. Corregidas
+                  también en 55027/2026, CONMIX y Toad (26/ANT/54046).
                 </p>
               </article>
               <article class="verif-caso">
-                <span class="verif-tipo">Referencia legal que no estaba en el pliego</span>
-                <h4>GLPI · <a href={fichaDe("8004330008-2026-0011604")}>8004330008-2026-0011604</a></h4>
+                <span class="verif-tipo">
+                  Referencia legal que no estaba en el pliego
+                </span>
+                <h4>
+                  GLPI ·{" "}
+                  <a href={fichaDe("8004330008-2026-0011604")}>
+                    8004330008-2026-0011604
+                  </a>
+                </h4>
                 <p>
                   La extracción decía que el pliego «remite a la LCSP, artículos
                   86-91». Esos números no aparecen en el pliego, que remite al
-                  anexo XII (PCAP pág. 17). Lo detectó la comprobación de cifras,
-                  y se sustituyó por los parámetros del anexo.
+                  anexo XII (PCAP pág. 17). Lo detectó la comprobación de
+                  cifras, y se sustituyó por los parámetros del anexo.
                 </p>
               </article>
               <article class="verif-caso">
                 <span class="verif-tipo">El «No consta»</span>
-                <h4>Galdakao · <a href={fichaDe("1223/2026")}>1223/2026</a></h4>
+                <h4>
+                  Galdakao · <a href={fichaDe("1223/2026")}>1223/2026</a>
+                </h4>
                 <p>
                   La fila de anormalidad acababa en «No consta en el pliego
-                  criterio específico». Se sustituyó por la cita literal: art. 85
-                  del RGLCAP (PCAP cl. 22.3, pág. 15) y procedimiento del art. 149
-                  LCSP (pág. 16).
+                  criterio específico». Se sustituyó por la cita literal: art.
+                  85 del RGLCAP (PCAP cl. 22.3, pág. 15) y procedimiento del
+                  art. 149 LCSP (pág. 16).
                 </p>
               </article>
             </div>
             <p class="cruce-ok verif-ok">
               Resultado: las 23 sin avisos pendientes. Las discrepancias
               confirmadas, como los dos importes del feed de la sección
-              siguiente, quedan anotadas en la ficha con su página y no vuelven a
-              saltar.
+              siguiente, quedan anotadas en la ficha con su página y no vuelven
+              a saltar.
             </p>
           </section>
 
@@ -2341,9 +2895,13 @@ const datosA = [
               <article class="error-feed">
                 <header>
                   <span class="chip plat">Galicia</span>
-                  <a href={fichaDe("PcPG/2026/829652")} class="error-exp">PcPG/2026/829652</a>
+                  <a href={fichaDe("PcPG/2026/829652")} class="error-exp">
+                    PcPG/2026/829652
+                  </a>
                   <h4>Suscripciones Invox</h4>
-                  <span class="error-que">Importe con IVA en el campo sin IVA</span>
+                  <span class="error-que">
+                    Importe con IVA en el campo sin IVA
+                  </span>
                 </header>
                 <div class="error-cifras">
                   <div class="error-pliego">
@@ -2366,9 +2924,13 @@ const datosA = [
               <article class="error-feed">
                 <header>
                   <span class="chip plat">Euskadi</span>
-                  <a href={fichaDe("1223/2026")} class="error-exp">1223/2026</a>
+                  <a href={fichaDe("1223/2026")} class="error-exp">
+                    1223/2026
+                  </a>
                   <h4>Asistencia informática (Galdakao)</h4>
-                  <span class="error-que">Una anualidad en lugar del total</span>
+                  <span class="error-que">
+                    Una anualidad en lugar del total
+                  </span>
                 </header>
                 <div class="error-cifras">
                   <div class="error-pliego">
@@ -2385,15 +2947,20 @@ const datosA = [
                 </div>
                 <p class="error-pista">
                   <strong>Pista:</strong> 33.057,85 es el precio máximo anual:
-                  «no podrá superar los 33.057,85 euros (IVA excluido)» (PCAP pág.
-                  83). Con IVA son 40.000 €, la anualidad de 2027.
+                  «no podrá superar los 33.057,85 euros (IVA excluido)» (PCAP
+                  pág. 83). Con IVA son 40.000 €, la anualidad de 2027.
                 </p>
               </article>
             </div>
             <p class="nota">
               En los dos casos el error no cambia el filtro de 70.000 €, pero sí
-              la cifra que vería quien se fíe del feed: en Galicia un 21 % de más
-              y en Galdakao la mitad del contrato.
+              la cifra que vería quien se fíe del feed: en Galicia un 21 % de
+              más y en Galdakao la mitad del contrato.
+            </p>
+            <p class="nota">
+              Los marcó la comprobación automática que compara el importe sin
+              IVA del pliego con el del feed (avisa si difieren más de 1 €);
+              después se confirmó leyendo el pliego en la página indicada.
             </p>
           </section>
 
@@ -2442,58 +3009,61 @@ const datosA = [
               <span class="como-num">01</span>
               <span class="acordeon-txt">
                 <h2>Por qué aquí</h2>
-                <span class="acordeon-resumen">Su robots.txt permite el rastreo y es la autonómica con más licitaciones.</span>
+                <span class="acordeon-resumen">
+                  Su robots.txt permite el rastreo y es la autonómica con más
+                  licitaciones.
+                </span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
             <div class="acordeon-cuerpo">
-            <p class="como-lead">
-              El resultado sale de los datos abiertos, pero quería comprobar de
-              forma independiente que el feed no pierde licitaciones
-              autonómicas. Me quedé solo con Cataluña por tres motivos: su
-              robots.txt permite el rastreo con condiciones (la PLACSP lo
-              prohíbe), es la autonómica con más licitaciones ese día
-              ({n(catDia)} de {n(sinPlacsp)}) y, para validar el método, basta
-              con una muestra.
-            </p>
-            <div class="robots-comparar">
-              <div class="robots-caja no">
-                <span class="robots-t">Plataforma de Contratación</span>
-                <code>Disallow: /</code>
-                <p>
-                  Técnicamente se podría, pero su robots.txt pide que no se
-                  rastree, y se respeta. La buena práctica es buscar primero una
-                  vía oficial, y aquí la hay: Hacienda publica los mismos datos
-                  como datos abiertos para reutilizarlos.
-                </p>
+              <p class="como-lead">
+                El resultado sale de los datos abiertos, pero quería comprobar
+                de forma independiente que el feed no pierde licitaciones
+                autonómicas. Me quedé solo con Cataluña por tres motivos: su
+                robots.txt permite el rastreo con condiciones (la PLACSP lo
+                prohíbe), es la autonómica con más licitaciones ese día (
+                {n(catDia)} de {n(sinPlacsp)}) y, para validar el método, basta
+                con una muestra.
+              </p>
+              <div class="robots-comparar">
+                <div class="robots-caja no">
+                  <span class="robots-t">Plataforma de Contratación</span>
+                  <code>Disallow: /</code>
+                  <p>
+                    Técnicamente se podría, pero su robots.txt pide que no se
+                    rastree, y se respeta. La buena práctica es buscar primero
+                    una vía oficial, y aquí la hay: Hacienda publica los mismos
+                    datos como datos abiertos para reutilizarlos.
+                  </p>
+                </div>
+                <div class="robots-caja si">
+                  <span class="robots-t">Plataforma de Cataluña</span>
+                  <code>Allow: /</code>
+                  <p>Sí: su robots.txt permite el rastreo con condiciones.</p>
+                </div>
               </div>
-              <div class="robots-caja si">
-                <span class="robots-t">Plataforma de Cataluña</span>
-                <code>Allow: /</code>
-                <p>Sí: su robots.txt permite el rastreo con condiciones.</p>
+              <div class="robots-reglas">
+                <div class="robots-fila robots-cab">
+                  <span>Regla del robots.txt</span>
+                  <span>Cómo se cumple</span>
+                </div>
+                <div class="robots-fila">
+                  <code>Allow: /</code>
+                  <span>Rastreo permitido</span>
+                </div>
+                <div class="robots-fila">
+                  <code>Visit-time: 18:00-07:00</code>
+                  <span>
+                    Scrapy no aplica esta regla, así que el spider comprueba la
+                    franja horaria por su cuenta
+                  </span>
+                </div>
+                <div class="robots-fila">
+                  <code>Crawl-delay: 1 · Request-rate: 60/1m</code>
+                  <span>1 petición a la vez, con 1 s de pausa</span>
+                </div>
               </div>
-            </div>
-            <div class="robots-reglas">
-              <div class="robots-fila robots-cab">
-                <span>Regla del robots.txt</span>
-                <span>Cómo se cumple</span>
-              </div>
-              <div class="robots-fila">
-                <code>Allow: /</code>
-                <span>Rastreo permitido</span>
-              </div>
-              <div class="robots-fila">
-                <code>Visit-time: 18:00-07:00</code>
-                <span>
-                  Scrapy no aplica esta regla, así que el spider comprueba la
-                  franja horaria por su cuenta
-                </span>
-              </div>
-              <div class="robots-fila">
-                <code>Crawl-delay: 1 · Request-rate: 60/1m</code>
-                <span>1 petición a la vez, con 1 s de pausa</span>
-              </div>
-            </div>
             </div>
           </details>
 
@@ -2503,71 +3073,77 @@ const datosA = [
               <span class="como-num">02</span>
               <span class="acordeon-txt">
                 <h2>Cómo se hizo</h2>
-                <span class="acordeon-resumen">La API del buscador, una petición mínima con curl y un spider con Scrapy.</span>
+                <span class="acordeon-resumen">
+                  La API del buscador, una petición mínima con curl y un spider
+                  con Scrapy.
+                </span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
             <div class="acordeon-cuerpo">
-            <div class="scr-dos">
-              <ol class="camino">
-                <li>
-                  <span class="camino-paso">A</span>
-                  <div>
-                    <h3>DevTools: la API del buscador</h3>
-                    <p>
-                      Análisis con DevTools (Network → Fetch/XHR) al lanzar una
-                      búsqueda en el portal. El buscador llama a una API
-                      interna,{" "}
-                      <code class="como-code">GET /portal-api/cerca-avancada</code>,
-                      que está en el mismo servidor y por tanto bajo el mismo
-                      robots.txt.
-                    </p>
-                  </div>
-                </li>
-                <li>
-                  <span class="camino-paso">B</span>
-                  <div>
-                    <h3>Una Page de Spring Data</h3>
-                    <p>
-                      La respuesta es una Page de Spring Data (content,
-                      totalElements, totalPages), lo que delata un backend
-                      Spring. Se pagina con page y size.
-                    </p>
-                  </div>
-                </li>
-                <li>
-                  <span class="camino-paso">C</span>
-                  <div>
-                    <h3>Petición mínima con curl</h3>
-                    <p>
-                      Quitando parámetros uno a uno. No hacen falta cookies
-                      (eran de analítica), pero sin sortField/sortOrder la API
-                      devuelve un error 500.
-                    </p>
-                  </div>
-                </li>
-                <li>
-                  <span class="camino-paso">D</span>
-                  <div>
-                    <h3>Spider de Scrapy</h3>
-                    <p>
-                      Con ROBOTSTXT_OBEY, User-Agent identificable, una petición
-                      cada vez y la comprobación de la franja horaria. Filtra
-                      por la fecha del anuncio de licitación del {fechaDiaMes}.
-                    </p>
-                    <ul class="cualidades">
-                      <li>ROBOTSTXT_OBEY</li>
-                      <li>User-Agent identificable</li>
-                      <li>1 petición a la vez</li>
-                      <li>Franja 18:00-07:00</li>
-                    </ul>
-                  </div>
-                </li>
-              </ol>
-              <div class="codigo">
-                <div class="codigo-caja">
-                  <span class="codigo-t">Petición</span>
-                  <pre><span class="c-verbo">GET</span> /portal-api/cerca-avancada
+              <div class="scr-dos">
+                <ol class="camino">
+                  <li>
+                    <span class="camino-paso">A</span>
+                    <div>
+                      <h3>DevTools: la API del buscador</h3>
+                      <p>
+                        Análisis con DevTools (Network → Fetch/XHR) al lanzar
+                        una búsqueda en el portal. El buscador llama a una API
+                        interna,{" "}
+                        <code class="como-code">
+                          GET /portal-api/cerca-avancada
+                        </code>
+                        , que está en el mismo servidor y por tanto bajo el
+                        mismo robots.txt.
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="camino-paso">B</span>
+                    <div>
+                      <h3>Una Page de Spring Data</h3>
+                      <p>
+                        La respuesta es una Page de Spring Data (content,
+                        totalElements, totalPages), lo que delata un backend
+                        Spring. Se pagina con page y size.
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="camino-paso">C</span>
+                    <div>
+                      <h3>Petición mínima con curl</h3>
+                      <p>
+                        Quitando parámetros uno a uno. No hacen falta cookies
+                        (eran de analítica), pero sin sortField/sortOrder la API
+                        devuelve un error 500.
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="camino-paso">D</span>
+                    <div>
+                      <h3>Spider de Scrapy</h3>
+                      <p>
+                        Con ROBOTSTXT_OBEY, User-Agent identificable, una
+                        petición cada vez y la comprobación de la franja
+                        horaria. Filtra por la fecha del anuncio de licitación
+                        del {fechaDiaMes}.
+                      </p>
+                      <ul class="cualidades">
+                        <li>ROBOTSTXT_OBEY</li>
+                        <li>User-Agent identificable</li>
+                        <li>1 petición a la vez</li>
+                        <li>Franja 18:00-07:00</li>
+                      </ul>
+                    </div>
+                  </li>
+                </ol>
+                <div class="codigo">
+                  <div class="codigo-caja">
+                    <span class="codigo-t">Petición</span>
+                    <pre><span class="c-verbo">GET</span> /portal-api/cerca-avancada
   ?page=<b>0</b>&amp;size=<b>20</b>
   &amp;inclourePublicacionsPlacsp=false
   &amp;dataPublicacioUltimaLicitacio=3
@@ -2575,23 +3151,25 @@ const datosA = [
   &amp;intervalFiUltimaLicitacio=2026-11-23T23:00:00.000Z
   <mark>&amp;sortField=dataUltimaPublicacio</mark>
   <mark>&amp;sortOrder=desc</mark></pre>
-                  <span class="codigo-nota">
-                    <mark>Marcado:</mark> sin estos dos, error 500. La fecha es
-                    la medianoche del {fechaDiaMes} en Madrid, en UTC.
-                  </span>
-                </div>
-                <div class="codigo-caja">
-                  <span class="codigo-t">Respuesta (Page de Spring Data)</span>
-                  <pre>{`{
+                    <span class="codigo-nota">
+                      <mark>Marcado:</mark> sin estos dos, error 500. La fecha
+                      es la medianoche del {fechaDiaMes} en Madrid, en UTC.
+                    </span>
+                  </div>
+                  <div class="codigo-caja">
+                    <span class="codigo-t">
+                      Respuesta (Page de Spring Data)
+                    </span>
+                    <pre>{`{
   "content": [ … 20 licitaciones … ],
   "totalElements": ${CAT_SCRAPING.total},
   "totalPages": ${CAT_SCRAPING.paginas},
   "last": false,
   …
 }`}</pre>
+                  </div>
                 </div>
               </div>
-            </div>
             </div>
           </details>
 
@@ -2601,96 +3179,113 @@ const datosA = [
               <span class="como-num">03</span>
               <span class="acordeon-txt">
                 <h2>Resultado</h2>
-                <span class="acordeon-resumen">{CAT_SCRAPING.total} licitaciones; {CAT_SCRAPING.ambos} coinciden con el feed y las diferencias están explicadas.</span>
+                <span class="acordeon-resumen">
+                  {CAT_SCRAPING.total} licitaciones; {CAT_SCRAPING.ambos}{" "}
+                  coinciden con el feed y las diferencias están explicadas.
+                </span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
             <div class="acordeon-cuerpo">
-            <div class="scr-cifras">
-              <div><b>{CAT_SCRAPING.total}</b><span>licitaciones</span></div>
-              <div><b>{CAT_SCRAPING.paginas}</b><span>páginas</span></div>
-              <div><b>{CAT_SCRAPING.pausa} s</b><span>entre peticiones</span></div>
-            </div>
-
-            <div class="contraste">
-              <p class="contraste-t">
-                Contraste con el feed ({CAT_FECHA}, frente a las licitaciones en estado
-                Publicada): {CAT_SCRAPING.total} del scraping y{" "}
-                {CAT_SCRAPING.feed} del feed
-              </p>
-              <div class="cruce">
-                <div class="cruce-fila ambos">
-                  <span class="cruce-et">En ambos</span>
-                  <b>{CAT_SCRAPING.ambos}</b>
-                  <span class="cruce-motivo">
-                    La misma licitación aparece en el scraping y en el feed.
-                  </span>
+              <div class="scr-cifras">
+                <div>
+                  <b>{CAT_SCRAPING.total}</b>
+                  <span>licitaciones</span>
                 </div>
-                <div class="cruce-fila">
-                  <span class="cruce-et">Solo en el scraping</span>
-                  <b>{SOLO_SCRAPING.length}</b>
-                  <span class="cruce-motivo">
-                    {noPublicadas} ya no estaban en estado Publicada
-                    (adjudicación, evaluación o anulación), 1 contrato menor (el
-                    feed agregado no los incluye), 1 concesión demanial y 1
-                    convocatoria de autorizaciones de mercado.
-                  </span>
+                <div>
+                  <b>{CAT_SCRAPING.paginas}</b>
+                  <span>páginas</span>
                 </div>
-                <div class="cruce-fila">
-                  <span class="cruce-et">Solo en el feed</span>
-                  <b>{SOLO_FEED.length}</b>
-                  <span class="cruce-motivo">
-                    Republicadas, cuyo anuncio original era anterior al{" "}
-                    {fechaDiaMes}.
-                  </span>
+                <div>
+                  <b>{CAT_SCRAPING.pausa} s</b>
+                  <span>entre peticiones</span>
                 </div>
               </div>
-              <p class="cruce-ok">
-                Todas las diferencias están explicadas y ninguna es de web,
-                software o IA.
-              </p>
 
-              <h3 class="dif-cab">Detalle de las {SOLO_SCRAPING.length + SOLO_FEED.length} diferencias</h3>
-              <div class="diferencias">
-                <div class="dif-grupo">
-                  <h4>
-                    Solo en el scraping <span class="dif-n">{SOLO_SCRAPING.length}</span>
-                  </h4>
-                  <ul>
-                    {SOLO_SCRAPING.map((x) => (
-                      <li>
-                        <span class={"chip " + (x.fase ? "pend" : "rep")}>
-                          {x.fase ? FASE_CAT[x.fase] : x.motivo}
-                        </span>
-                        <span class="dif-titulo">{x.titulo}</span>
-                        <span class="dif-exp">{x.exp}</span>
-                      </li>
-                    ))}
-                  </ul>
+              <div class="contraste">
+                <p class="contraste-t">
+                  Contraste con el feed ({CAT_FECHA}, frente a las licitaciones
+                  en estado Publicada): {CAT_SCRAPING.total} del scraping y{" "}
+                  {CAT_SCRAPING.feed} del feed
+                </p>
+                <div class="cruce">
+                  <div class="cruce-fila ambos">
+                    <span class="cruce-et">En ambos</span>
+                    <b>{CAT_SCRAPING.ambos}</b>
+                    <span class="cruce-motivo">
+                      La misma licitación aparece en el scraping y en el feed.
+                    </span>
+                  </div>
+                  <div class="cruce-fila">
+                    <span class="cruce-et">Solo en el scraping</span>
+                    <b>{SOLO_SCRAPING.length}</b>
+                    <span class="cruce-motivo">
+                      {noPublicadas} ya no estaban en estado Publicada
+                      (adjudicación, evaluación o anulación), 1 contrato menor
+                      (el feed agregado no los incluye), 1 concesión demanial y
+                      1 convocatoria de autorizaciones de mercado.
+                    </span>
+                  </div>
+                  <div class="cruce-fila">
+                    <span class="cruce-et">Solo en el feed</span>
+                    <b>{SOLO_FEED.length}</b>
+                    <span class="cruce-motivo">
+                      Republicadas, cuyo anuncio original era anterior al{" "}
+                      {fechaDiaMes}.
+                    </span>
+                  </div>
                 </div>
-                <div class="dif-grupo">
-                  <h4>
-                    Solo en el feed <span class="dif-n">{SOLO_FEED.length}</span>
-                  </h4>
-                  <ul>
-                    {SOLO_FEED.map((x) => (
-                      <li>
-                        <span class="chip info">1.ª publ. {x.primera}</span>
-                        <span class="dif-titulo">{x.titulo}</span>
-                        <span class="dif-exp">{x.exp}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <p class="cruce-ok">
+                  Todas las diferencias están explicadas y ninguna es de web,
+                  software o IA.
+                </p>
+
+                <h3 class="dif-cab">
+                  Detalle de las {SOLO_SCRAPING.length + SOLO_FEED.length}{" "}
+                  diferencias
+                </h3>
+                <div class="diferencias">
+                  <div class="dif-grupo">
+                    <h4>
+                      Solo en el scraping{" "}
+                      <span class="dif-n">{SOLO_SCRAPING.length}</span>
+                    </h4>
+                    <ul>
+                      {SOLO_SCRAPING.map((x) => (
+                        <li>
+                          <span class={"chip " + (x.fase ? "pend" : "rep")}>
+                            {x.fase ? FASE_CAT[x.fase] : x.motivo}
+                          </span>
+                          <span class="dif-titulo">{x.titulo}</span>
+                          <span class="dif-exp">{x.exp}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div class="dif-grupo">
+                    <h4>
+                      Solo en el feed{" "}
+                      <span class="dif-n">{SOLO_FEED.length}</span>
+                    </h4>
+                    <ul>
+                      {SOLO_FEED.map((x) => (
+                        <li>
+                          <span class="chip info">1.ª publ. {x.primera}</span>
+                          <span class="dif-titulo">{x.titulo}</span>
+                          <span class="dif-exp">{x.exp}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="conclusion">
-              <p>
-                <strong>Conclusión:</strong> el feed cubre las licitaciones
-                catalanas, y el scraping sirve como validación independiente.
-              </p>
-            </div>
+              <div class="conclusion">
+                <p>
+                  <strong>Conclusión:</strong> el feed cubre las licitaciones
+                  catalanas, y el scraping sirve como validación independiente.
+                </p>
+              </div>
             </div>
           </details>
         </section>
@@ -2787,7 +3382,9 @@ const datosA = [
         // Filtros y KPIs. Buscar, Estado y Plataforma son comunes a las dos
         // pestañas del listado; la Categoría se guarda por pestaña, porque
         // cada una tiene las suyas. Todo se aplica a la pestaña activa.
-        const fEstado = [...document.querySelectorAll('input[name="f-estado"]')];
+        const fEstado = [
+          ...document.querySelectorAll('input[name="f-estado"]'),
+        ];
         const fCats = [...document.querySelectorAll(".f-cat")];
         const fPlat = document.getElementById("f-plataforma");
         const fTexto = document.getElementById("f-texto");
@@ -2953,18 +3550,20 @@ const datosA = [
             .classList.toggle("sin-lateral", !conFiltros);
           cerrarMenu();
           // si se eligió desde el menú, el foco vuelve a su botón (el menú se oculta)
-          cerrarNav(document.getElementById("menu-nav").contains(document.activeElement));
+          cerrarNav(
+            document
+              .getElementById("menu-nav")
+              .contains(document.activeElement),
+          );
           window.scrollTo(0, 0);
         };
-        document
-          .querySelectorAll(".nav-item")
-          .forEach((b) =>
-            b.addEventListener("click", () => {
-              irPestana(b.dataset.pestana);
-              // la URL siempre dice dónde se está (#inicio, #resultado…)
-              history.replaceState(null, "", "#" + b.dataset.pestana);
-            }),
-          );
+        document.querySelectorAll(".nav-item").forEach((b) =>
+          b.addEventListener("click", () => {
+            irPestana(b.dataset.pestana);
+            // la URL siempre dice dónde se está (#inicio, #resultado…)
+            history.replaceState(null, "", "#" + b.dataset.pestana);
+          }),
+        );
         document.querySelectorAll("[data-ir-pestana]").forEach((a) =>
           a.addEventListener("click", (e) => {
             e.preventDefault();

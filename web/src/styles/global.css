@@ -114,9 +114,9 @@ body.en-inicio .principal { max-width: none; padding: 0; }
 #pestana-inicio .kpi-n { margin-top: auto; }
 #pestana-inicio .kpi-sub { order: 2; margin-top: 0.4rem; color: rgba(232,237,243,.55); }
 
+/* Cobertura sin caja: texto limpio, alineado a la izquierda con el hero */
 #pestana-inicio .cobertura-linea {
-  padding: 1rem 1.5rem; border: 0; border-radius: 0; box-shadow: none;
-  background: rgba(7,11,19,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none;
   display: grid; gap: 0.35rem;
   font-size: 0.86rem; line-height: 1.5; color: rgba(232,237,243,.75);
 }
@@ -128,9 +128,9 @@ body.en-inicio .principal { max-width: none; padding: 0; }
 #pestana-inicio .etq-campo { color: rgba(232,237,243,.55); }
 #pestana-inicio .enlace-comprueba, #pestana-inicio .enlace-descarga { color: #8cc4ff; }
 @media (max-width: 860px) {
-  #pestana-inicio:not([hidden]) { grid-template-columns: 1fr; }
+  #pestana-inicio:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   #pestana-inicio > .cobertura-linea { grid-row: auto; }
-  .hero { grid-template-columns: 1fr; row-gap: 2.5rem; }
+  .hero { grid-template-columns: minmax(0, 1fr); row-gap: 2.5rem; }
 }
 
 /* Estructura: filtros a la izquierda (solo en Resultado) + zona principal */
@@ -319,9 +319,12 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); }
 .bloque > * { grid-column: 2; }
 .bloque > h4 { grid-column: 1; grid-row: 1 / span 20; margin: 0; }
 @media (max-width: 700px) {
-  .bloque { grid-template-columns: 1fr; }
+  .bloque { grid-template-columns: minmax(0, 1fr); }
   .bloque > *, .bloque > h4 { grid-column: 1; grid-row: auto; }
   .bloque > h4 { margin-bottom: 0.4rem; }
+  /* etiqueta como mucho a media anchura; valores y nombres de fichero largos se parten */
+  .bloque dl { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
+  .bloque dd, .documentos a { overflow-wrap: anywhere; }
 }
 .bloque p { margin: 0 0 0.5rem; font-size: 0.92rem; }
 .bloque dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.8rem; margin: 0 0 0.5rem; font-size: 0.92rem; }
@@ -900,6 +903,26 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
 /* Resultado: KPIs en una columna en móvil (en tablet ya van en dos) */
 @media (max-width: 560px) {
   .kpis-resultado { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Inicio en móvil (< 768 px): KPIs centrados y la fecha del próximo cierre
+   («09 dic · 13:00») dentro de su tarjeta. Sin el «/01» decorativo, que
+   se montaba sobre el título centrado. */
+@media (max-width: 767.98px) {
+  #pestana-inicio .kpi { align-items: center; text-align: center; }
+  #pestana-inicio .kpi::before { display: none; }
+  #pestana-inicio .kpi-t { padding-right: 0; }
+  #pestana-inicio .kpi-fecha { font-size: 1.15rem; }
+}
+
+/* Tabla de resultados (< 900 px): la tabla se desplaza de lado, pero la ficha
+   abierta se queda pegada a la izquierda y del ancho visible, así que se lee
+   sin scroll horizontal */
+@media (max-width: 900px) {
+  .tabla-scroll:has(> .listado) { container-type: inline-size; }
+  .listado > tbody > tr.detalle > td > .ficha {
+    position: sticky; left: 0.75rem; box-sizing: border-box; width: calc(100cqi - 1.5rem);
+  }
 }
 
 /* Escritorio estrecho (900–1350 px): menos relleno lateral en las pestañas
