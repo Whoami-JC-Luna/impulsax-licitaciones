@@ -1266,7 +1266,7 @@ const datosA = [
                               {(l.revision?.cifras_confirmadas ?? []).map(
                                 (x) => (
                                   <p class="nota-pliegos">
-                                    Cifra confirmada a mano: {x.valor} —{" "}
+                                    Cifra confirmada en la revisión: {x.valor} —{" "}
                                     {x.nota}
                                   </p>
                                 ),
@@ -2265,7 +2265,7 @@ const datosA = [
             <h3 class="verif-h3">Qué se corrigió en la revisión humana</h3>
             <p class="muted verif-sub">
               {REVISION.correcciones} correcciones en {REVISION.licitaciones}{" "}
-              licitaciones; {REVISION.completas} tienen revisión completa a mano.
+              licitaciones; {REVISION.completas} tienen revisión completa.
             </p>
             <div class="verif-casos">
               <article class="verif-caso">
