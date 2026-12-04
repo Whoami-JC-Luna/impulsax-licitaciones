@@ -292,7 +292,14 @@ const VERIF_ANTES = {
     ["Duración incoherente", 1],
   ] as [string, number][],
 };
-const REVISION = { correcciones: 17, licitaciones: 11, completas: 9 };
+// Revisión humana (revision/revision.json, ya aplicada en resultados.json):
+// campos corregidos, licitaciones con alguna corrección y con revisión completa
+const conRevision = [...licitaciones, ...aRevisar];
+const REVISION = {
+  correcciones: conRevision.reduce((s, l) => s + (l.revision?.corregidos?.length ?? 0), 0),
+  licitaciones: conRevision.filter((l) => l.revision?.corregidos?.length).length,
+  completas: conRevision.filter((l) => l.origen_datos === "revisado").length,
+};
 const fichaDe = (exp: string) => "#" + ancla({ expediente: exp });
 
 // Pestaña «Scraping Cataluña»: resultado del spider y del contraste con el feed

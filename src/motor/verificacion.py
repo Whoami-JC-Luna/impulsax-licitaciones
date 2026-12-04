@@ -162,11 +162,31 @@ def calcular_cierre(c: dict, fila: dict) -> dict:
     if c.get("fecha_anuncio") and feed:
         # Revisado: manda el anuncio. Se deja la nota de lo que daría el
         # pliego, sin explicar el motivo de la diferencia.
-        sin_marca = {k: v for k, v in c.items() if k != "fecha_anuncio"}
-        sin_marca["hora_fin"] = hora  # si el pliego no da hora, la del anuncio
-        segun_pliego = calcular_cierre(sin_marca, {**fila, "cierre": ""})["fecha_hora_exacta"]
-        nota = (f"La regla del pliego daría {segun_pliego}; el anuncio fija {feed}."
-                if segun_pliego else f"El anuncio fija {feed}.")
+        def dm(d: date) -> str:
+            return f"{d.day}/{d.month}"
+
+        anuncio = date.fromisoformat(feed[:10])
+        segun_anuncio = f"Según el anuncio, el {dm(anuncio)} a las {feed[11:16]}, que es la que se usa."
+        if c.get("dias") and c.get("tipo_dias") in ("habiles", "naturales"):
+            # Lo que daría la regla del pliego desde cada publicación del feed
+            # (festivos nacionales), para que se vea por qué no coincide.
+            regla_txt = f"{c['dias']} días {c['tipo_dias'].replace('habiles', 'hábiles')} desde la publicación"
+            dia = config.FECHA_OBJETIVO
+
+            def fin(desde: date) -> str:
+                return dm(_calcular(desde, int(c["dias"]), c["tipo_dias"], NACIONALES))
+
+            if fila.get("republicada") == "True" and fila.get("primera_publicacion"):
+                primera = date.fromisoformat(fila["primera_publicacion"])
+                nota = (f"Según el pliego, {regla_txt}: el {fin(primera)} contando desde la primera "
+                        f"({dm(primera)}) o el {fin(dia)} desde la republicación ({dm(dia)}). {segun_anuncio}")
+            else:
+                nota = f"Según el pliego, {regla_txt} ({dm(dia)}): el {fin(dia)}. {segun_anuncio}"
+        else:
+            sin_marca = {k: v for k, v in c.items() if k != "fecha_anuncio"}
+            sin_marca["hora_fin"] = hora  # si el pliego no da hora, la del anuncio
+            segun_pliego = calcular_cierre(sin_marca, {**fila, "cierre": ""})["fecha_hora_exacta"]
+            nota = f"Según el pliego, {segun_pliego}. {segun_anuncio}" if segun_pliego else segun_anuncio
         return {"fecha_hora_exacta": feed, "calculo": nota, "etiqueta": "Fecha del anuncio",
                 "verificacion": "Revisado: se usa la fecha del anuncio."}
     if c.get("fecha_hora_literal"):
@@ -182,7 +202,12 @@ def calcular_cierre(c: dict, fila: dict) -> dict:
         elegida = next((o for o in opciones if o[0] == feed), opciones[0])
         exacta = elegida[0]
         calculo = (f"{c['dias']} días {c['tipo_dias'].replace('habiles', 'hábiles')} desde el día "
-                   f"siguiente a la {elegida[1]}, festivos: {elegida[2]} → {exacta}.")
+                   f"siguiente a la {elegida[1]}, festivos: {elegida[2]} → ")
+        if not c.get("hora_fin") and feed and hora:
+            # el pliego no da hora: la fecha es de su regla y la hora, del anuncio
+            calculo += f"{exacta[:10]}. La hora ({hora}) es la del anuncio: el pliego no la da."
+        else:
+            calculo += f"{exacta}."
         etiqueta = "Calculada con la regla del pliego"
     elif feed:
         # El pliego no da fecha ni regla calculable: remite al anuncio.
