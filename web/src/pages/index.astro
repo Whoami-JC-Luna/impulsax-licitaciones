@@ -396,8 +396,10 @@ const datosA = [
       </div>
     </header>
 
-    <div class="app" id="app">
-      <aside class="lateral" id="lateral" aria-label="Filtros de la tabla">
+    <!-- Estado inicial = Inicio (sin barra lateral), para que no asome antes
+         de que el script elija la pestaña; irPestana la muestra en Resultado -->
+    <div class="app sin-lateral" id="app">
+      <aside class="lateral" id="lateral" aria-label="Filtros de la tabla" hidden>
         <div class="bienvenida">
           <p class="bienvenida-t">¡Hola! Bienvenido a mi resolución del reto de Impulsax.</p>
           <p>
