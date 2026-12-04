@@ -536,7 +536,9 @@ const datosA = [
             <div class="cobertura-linea">
               <span class="etq-campo">Cobertura</span>
               <p class="cobertura-datos">
-                <b>{n(cob.total)}</b> licitaciones vigentes del día:{" "}
+                <b>{n(emb.publicadas)}</b> licitaciones publicadas el{" "}
+                {fechaObjetivoCorta}, de las que <b>{n(cob.total)}</b> seguían
+                vigentes (plazo abierto):{" "}
                 {Object.entries(cob.por_plataforma).map(([p, v], i) => (
                   <>
                     {i > 0 && " · "}
@@ -1319,12 +1321,12 @@ const datosA = [
           </header>
 
           <!-- Bloques desplegables; #camino, #sistema, #cada-dia, #autonomicas y #saas abren el suyo -->
-          <!-- 1. Cómo se encontró el camino -->
+          <!-- 1. Cómo encontré el camino -->
           <details class="como-bloque acordeon" id="camino">
             <summary class="como-titulo">
               <span class="como-num">01</span>
               <span class="acordeon-txt">
-                <h2>Cómo se encontró el camino</h2>
+                <h2>Cómo encontré el camino</h2>
                 <span class="acordeon-resumen">Datos abiertos en lugar del buscador bloqueado.</span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
@@ -1384,12 +1386,15 @@ const datosA = [
               <li>
                 <span class="camino-paso">C</span>
                 <div>
-                  <h3>Exploración paso a paso, revisada a mano</h3>
+                  <h3>Exploración paso a paso, contrastada con herramientas</h3>
                   <p>
                     Primero se exploró con scripts sueltos, uno por paso:
                     descargar, parsear, filtrar, clasificar, bajar pliegos y
-                    extraer. Cada resultado se revisó a mano. Esa revisión
-                    destapó fallos reales:
+                    extraer. Cada resultado se contrastó con el texto de los
+                    pliegos y con el feed usando herramientas (extracción de
+                    texto, búsquedas con grep, comparación de cifras), y lo que
+                    no cuadraba se miró en la página concreta. Así salieron
+                    fallos reales:
                   </p>
                   <ul class="fallos">
                     <li>Fórmulas del precio en imagen</li>
@@ -2429,6 +2434,7 @@ const datosA = [
               <span class="como-num">01</span>
               <span class="acordeon-txt">
                 <h2>Por qué aquí</h2>
+                <span class="acordeon-resumen">Su robots.txt permite el rastreo y es la autonómica con más licitaciones.</span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
@@ -2489,6 +2495,7 @@ const datosA = [
               <span class="como-num">02</span>
               <span class="acordeon-txt">
                 <h2>Cómo se hizo</h2>
+                <span class="acordeon-resumen">La API del buscador, una petición mínima con curl y un spider con Scrapy.</span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
@@ -2586,6 +2593,7 @@ const datosA = [
               <span class="como-num">03</span>
               <span class="acordeon-txt">
                 <h2>Resultado</h2>
+                <span class="acordeon-resumen">{CAT_SCRAPING.total} licitaciones; {CAT_SCRAPING.ambos} coinciden con el feed y las diferencias están explicadas.</span>
               </span>
               <span class="acordeon-icono" aria-hidden="true"></span>
             </summary>
