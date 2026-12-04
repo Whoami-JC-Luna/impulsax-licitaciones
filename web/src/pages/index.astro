@@ -2764,7 +2764,12 @@ const datosA = [
         const alternar = (fila) => {
           if (fila.getAttribute("aria-expanded") === "true") {
             cerrarTodas();
-            history.replaceState(null, "", location.pathname + location.search);
+            // la URL vuelve a la pestaña del listado en que está la ficha
+            history.replaceState(
+              null,
+              "",
+              grupoActivo === "revisar" ? "#posible-interes" : "#resultado",
+            );
           } else abrir(fila, false);
         };
         todasFilas.forEach((fila) => {
@@ -2954,7 +2959,11 @@ const datosA = [
         document
           .querySelectorAll(".nav-item")
           .forEach((b) =>
-            b.addEventListener("click", () => irPestana(b.dataset.pestana)),
+            b.addEventListener("click", () => {
+              irPestana(b.dataset.pestana);
+              // la URL siempre dice dónde se está (#inicio, #resultado…)
+              history.replaceState(null, "", "#" + b.dataset.pestana);
+            }),
           );
         document.querySelectorAll("[data-ir-pestana]").forEach((a) =>
           a.addEventListener("click", (e) => {
