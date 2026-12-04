@@ -909,3 +909,15 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
   .nav-item { padding: 0 0.5rem; }
   .nav-item.activo::after { left: 0.35rem; right: 0.35rem; }
 }
+
+/* Escritorio estrecho (900–1280 px): barra en dos filas, como entre 768 y
+   900 px (marca arriba, pestañas debajo). En una fila las pestañas solo caben
+   desde ~1274 px. Altura fija, no auto: aquí la barra lateral es sticky y usa
+   --barra para su top y su alto. */
+@media (min-width: 900.02px) and (max-width: 1279.98px) {
+  :root { --barra: 5rem; }
+  .barra-in { position: relative; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0.35rem; padding: 0.6rem var(--borde-cont) 0; }
+  .pestanas { height: 2.6rem; margin: 0 -0.5rem; }
+  .barra .redes { position: absolute; top: 0.45rem; right: var(--borde-cont); border-left: 0; padding-left: 0; }
+  .fila, .subpestanas, .acordeon, .excluidas { scroll-margin-top: calc(var(--barra) + 0.8rem); }
+}
