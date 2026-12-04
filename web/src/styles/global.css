@@ -901,3 +901,11 @@ h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
 @media (max-width: 560px) {
   .kpis-resultado { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Escritorio estrecho (900–1350 px): menos relleno lateral en las pestañas
+   para que quepan enteras junto a la marca y las redes (a 1280 px faltaban
+   50 px y la última salía cortada) */
+@media (min-width: 900.02px) and (max-width: 1349.98px) {
+  .nav-item { padding: 0 0.5rem; }
+  .nav-item.activo::after { left: 0.35rem; right: 0.35rem; }
+}
