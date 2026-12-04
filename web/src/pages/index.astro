@@ -234,6 +234,8 @@ const listaAutonomicas =
   autonomicas.length > 1
     ? autonomicas.slice(0, -1).join(", ") + " y " + autonomicas.at(-1)
     : autonomicas.join("");
+// Scraping Cataluña, 01: sus licitaciones vigentes del día (de la cobertura)
+const catDia = cob?.por_plataforma["Cataluña"] ?? 0;
 const sinPlacsp = cob ? cob.total - (cob.por_plataforma.PLACSP ?? 0) : null;
 
 // «Cómo se comprueba»: excluidas por plazo vencido (motor.exportacion)
@@ -2422,15 +2424,23 @@ const datosA = [
           </header>
 
           <!-- 1. Por qué aquí -->
-          <section class="como-bloque">
-            <div class="como-titulo">
+          <details class="como-bloque acordeon" id="cat-por-que">
+            <summary class="como-titulo">
               <span class="como-num">01</span>
-              <h2>Por qué aquí</h2>
-            </div>
+              <span class="acordeon-txt">
+                <h2>Por qué aquí</h2>
+              </span>
+              <span class="acordeon-icono" aria-hidden="true"></span>
+            </summary>
+            <div class="acordeon-cuerpo">
             <p class="como-lead">
               El resultado sale de los datos abiertos, pero quería comprobar de
-              forma independiente que <strong>el feed no pierde licitaciones
-              autonómicas</strong>.
+              forma independiente que el feed no pierde licitaciones
+              autonómicas. Me quedé solo con Cataluña por tres motivos: su
+              robots.txt permite el rastreo con condiciones (la PLACSP lo
+              prohíbe), es la autonómica con más licitaciones ese día
+              ({n(catDia)} de {n(sinPlacsp)}) y, para validar el método, basta
+              con una muestra.
             </p>
             <div class="robots-comparar">
               <div class="robots-caja no">
@@ -2470,14 +2480,19 @@ const datosA = [
                 <span>1 petición a la vez, con 1 s de pausa</span>
               </div>
             </div>
-          </section>
+            </div>
+          </details>
 
           <!-- 2. Cómo se hizo -->
-          <section class="como-bloque">
-            <div class="como-titulo">
+          <details class="como-bloque acordeon" id="cat-como">
+            <summary class="como-titulo">
               <span class="como-num">02</span>
-              <h2>Cómo se hizo</h2>
-            </div>
+              <span class="acordeon-txt">
+                <h2>Cómo se hizo</h2>
+              </span>
+              <span class="acordeon-icono" aria-hidden="true"></span>
+            </summary>
+            <div class="acordeon-cuerpo">
             <div class="scr-dos">
               <ol class="camino">
                 <li>
@@ -2562,14 +2577,19 @@ const datosA = [
                 </div>
               </div>
             </div>
-          </section>
+            </div>
+          </details>
 
           <!-- 3. Resultado -->
-          <section class="como-bloque">
-            <div class="como-titulo">
+          <details class="como-bloque acordeon" id="cat-resultado">
+            <summary class="como-titulo">
               <span class="como-num">03</span>
-              <h2>Resultado</h2>
-            </div>
+              <span class="acordeon-txt">
+                <h2>Resultado</h2>
+              </span>
+              <span class="acordeon-icono" aria-hidden="true"></span>
+            </summary>
+            <div class="acordeon-cuerpo">
             <div class="scr-cifras">
               <div><b>{CAT_SCRAPING.total}</b><span>licitaciones</span></div>
               <div><b>{CAT_SCRAPING.paginas}</b><span>páginas</span></div>
@@ -2655,7 +2675,8 @@ const datosA = [
                 catalanas, y el scraping sirve como validación independiente.
               </p>
             </div>
-          </section>
+            </div>
+          </details>
         </section>
       </main>
     </div>
